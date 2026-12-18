@@ -1,0 +1,1 @@
+"""Camada modular preparada para os domínios dos checkpoints CP02–CP08."""

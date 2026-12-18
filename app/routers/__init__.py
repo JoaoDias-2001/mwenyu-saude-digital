@@ -1,0 +1,1 @@
+"""Routers HTML/Jinja2/HTMX da camada de apresentação."""

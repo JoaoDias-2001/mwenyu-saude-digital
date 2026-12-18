@@ -1,0 +1,1 @@
+"""Componentes transversais de configuração, base de dados e logging."""

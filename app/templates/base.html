@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="pt-PT">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}{{ app_name }}{% endblock %}</title>
+  <link rel="stylesheet" href="/static/css/app.css">
+</head>
+<body>
+  <a class="skip-link" href="#conteudo-principal">Saltar para o conteúdo principal</a>
+  <header class="site-header">
+    <div class="container">
+      <strong>{{ app_name }}</strong>
+      {% if demo_academic_mode %}
+        <span class="badge">Protótipo Académico</span>
+      {% endif %}
+    </div>
+  </header>
+  <main id="conteudo-principal" class="container">
+    {% block content %}{% endblock %}
+  </main>
+</body>
+</html>

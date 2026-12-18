@@ -1,0 +1,1 @@
+"""Endpoints JSON da API v1 do MWENYU Saúde Digital."""

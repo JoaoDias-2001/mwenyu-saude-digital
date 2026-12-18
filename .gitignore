@@ -1,0 +1,25 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+ENV/
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Base de dados local e backups
+*.db
+*.db-shm
+*.db-wal
+backups/
+
+# Segredos e ambiente
+.env
+
+# IDE / Sistema Operativo
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

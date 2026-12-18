@@ -1,0 +1,54 @@
+mwenyu/
+├── .env.example
+├── .gitignore
+├── alembic.ini
+├── requirements.txt
+├── migrations/
+│   ├── env.py
+│   ├── script.py.mako
+│   └── versions/
+│       └── .gitkeep
+├── app/
+│   ├── __init__.py
+│   ├── main.py
+│   ├── core/
+│   │   ├── __init__.py
+│   │   ├── config.py
+│   │   ├── database.py
+│   │   └── logging.py
+│   ├── models/
+│   │   ├── __init__.py
+│   │   └── base.py
+│   ├── schemas/
+│   │   ├── __init__.py
+│   │   └── common.py
+│   ├── repositories/
+│   │   └── __init__.py
+│   ├── services/
+│   │   └── __init__.py
+│   ├── routers/
+│   │   ├── __init__.py
+│   │   └── web.py
+│   ├── api/
+│   │   ├── __init__.py
+│   │   └── v1/
+│   │       ├── __init__.py
+│   │       └── health.py
+│   ├── templates/
+│   │   ├── base.html
+│   │   └── index.html
+│   └── static/
+│       ├── css/
+│       │   └── app.css
+│       ├── js/
+│       │   └── .gitkeep
+│       ├── vendor/
+│       │   └── .gitkeep
+│       └── pwa/
+│           └── .gitkeep
+├── scripts/
+│   └── .gitkeep
+└── tests/
+    ├── __init__.py
+    ├── conftest.py
+    └── test_health.py
