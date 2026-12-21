@@ -6,7 +6,7 @@ DEFAULT_DEV_SECRET_KEY = "dev-secret-key-substituir-em-producao-min-32-chars"
 
 
 class Settings(BaseSettings):
-    """Configuração centralizada da aplicação MWENYU Saúde Digital (base provisória CP01)."""
+    """Configuração centralizada da aplicação MWENYU Saúde Digital."""
 
     model_config = SettingsConfigDict(
         env_file=".env",
@@ -25,11 +25,16 @@ class Settings(BaseSettings):
     database_url: str = Field(default="sqlite:///./mwenyu.db")
     sqlite_busy_timeout_ms: int = Field(default=5000, ge=1000, le=30000)
 
-    # Segurança e Sessões (preparação para CP02/CP09)
+    # Segurança, Sessões e CSRF (CP02 / ADR-007)
     secret_key: str = Field(default=DEFAULT_DEV_SECRET_KEY, min_length=32)
     session_cookie_name: str = Field(default="mwenyu_session")
     session_max_age_seconds: int = Field(default=1800, ge=300)
+    session_absolute_max_age_seconds: int = Field(default=28800, ge=1800)
     cookie_secure: bool = Field(default=False)
+    csrf_header_name: str = Field(default="X-CSRF-Token")
+    login_max_failed_attempts: int = Field(default=5, ge=3, le=10)
+    login_lockout_minutes: int = Field(default=15, ge=1, le=120)
+    consent_policy_version: str = Field(default="1.0")
 
     # Política QR Code (PV-04 / ADR-008 — modo secundário inactivo por omissão)
     qr_default_ttl_hours: int = Field(default=24, ge=1, le=168)

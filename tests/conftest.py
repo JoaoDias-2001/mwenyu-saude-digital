@@ -5,12 +5,13 @@ from sqlalchemy.orm import sessionmaker
 
 from app.core.database import build_engine, get_db
 from app.main import create_app
+import app.models  # noqa: F401
 from app.models.base import Base
 
 
 @pytest.fixture
 def db_session(tmp_path: Path):
-    """Cria uma base de dados SQLite isolada em ficheiro temporário (permite testar modo WAL)."""
+    """Cria uma base de dados SQLite isolada em ficheiro temporário (modo WAL + FK)."""
     db_file = tmp_path / "test_mwenyu.db"
     test_engine = build_engine(f"sqlite:///{db_file}")
     Base.metadata.create_all(bind=test_engine)

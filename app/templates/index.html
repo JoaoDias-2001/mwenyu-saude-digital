@@ -2,8 +2,18 @@
 
 {% block content %}
 <section class="card">
-  <h1>Fundação Técnica Activa (CP01)</h1>
-  <p>A arquitectura base do <strong>{{ app_name }}</strong> (v{{ app_version }}) encontra-se operacional.</p>
-  <p>Estado da API disponível em <a href="/api/v1/health">/api/v1/health</a>.</p>
+  <h1>{{ app_name }}</h1>
+  <p>Plataforma de apoio inicial à saúde digital adaptada a conectividade limitada (v{{ app_version }}).</p>
+  {% if current_user %}
+    <p>Sessão iniciada como <strong>{{ current_user.full_name }}</strong> ({{ current_user.role }}).</p>
+    <p><a class="btn" href="/profile">Aceder ao meu perfil</a></p>
+  {% else %}
+    <p>
+      <a class="btn" href="/auth/login">Iniciar sessão</a>
+      <a class="btn btn-secondary" href="/auth/register">Criar conta de Paciente</a>
+    </p>
+    <p class="muted">É profissional de saúde? <a href="/auth/register/professional">Solicitar registo profissional</a>.</p>
+  {% endif %}
+  <p class="muted">Estado da API disponível em <a href="/api/v1/health">/api/v1/health</a>.</p>
 </section>
 {% endblock %}

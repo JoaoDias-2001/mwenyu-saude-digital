@@ -4,9 +4,13 @@ from pathlib import Path
 from fastapi import FastAPI, Request, Response
 from fastapi.staticfiles import StaticFiles
 
+from app.api.v1.auth import router as auth_api_router
 from app.api.v1.health import router as health_router
 from app.core.config import settings
 from app.core.logging import configure_logging
+from app.routers.admin import router as admin_router
+from app.routers.auth import router as auth_router
+from app.routers.profile import router as profile_router
 from app.routers.web import router as web_router
 
 logger = logging.getLogger("mwenyu.main")
@@ -24,6 +28,15 @@ BASELINE_CSP = (
     "base-uri 'self'"
 )
 
+NO_STORE_PREFIXES = (
+    "/api/",
+    "/auth",
+    "/profile",
+    "/patient",
+    "/professional",
+    "/admin",
+)
+
 
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
@@ -39,7 +52,7 @@ async def lifespan(_app: FastAPI):
 
 
 def create_app() -> FastAPI:
-    """Fábrica da aplicação FastAPI (monólito modular — base provisória CP01)."""
+    """Fábrica da aplicação FastAPI (monólito modular)."""
     application = FastAPI(
         title=settings.app_name,
         version=settings.app_version,
@@ -55,12 +68,11 @@ def create_app() -> FastAPI:
         response.headers.setdefault("X-Frame-Options", "DENY")
         response.headers.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
 
-        # Mantém Swagger UI utilizável apenas quando debug=True; aplica CSP estrita nas restantes rotas
         is_debug_docs = settings.debug and request.url.path in {"/docs", "/openapi.json"}
         if not is_debug_docs:
             response.headers.setdefault("Content-Security-Policy", BASELINE_CSP)
 
-        if request.url.path.startswith("/api/"):
+        if request.url.path.startswith(NO_STORE_PREFIXES):
             response.headers.setdefault("Cache-Control", "no-store, private")
         return response
 
@@ -70,7 +82,11 @@ def create_app() -> FastAPI:
         logger.warning("Directório de ficheiros estáticos não encontrado: %s", STATIC_DIR)
 
     application.include_router(health_router)
+    application.include_router(auth_api_router)
     application.include_router(web_router)
+    application.include_router(auth_router)
+    application.include_router(profile_router)
+    application.include_router(admin_router)
 
     return application
 

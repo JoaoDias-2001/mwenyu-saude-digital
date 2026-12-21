@@ -1,5 +1,20 @@
-"""Modelos ORM SQLAlchemy 2 (entidades de domínio serão adicionadas nos CP02–CP07)."""
+"""Modelos ORM SQLAlchemy 2 registados na metadata central."""
 
+from app.models.audit import AuditLog
 from app.models.base import Base, TimestampMixin
+from app.models.consent import ConsentRecord
+from app.models.health_unit import HealthUnit
+from app.models.session import UserSession
+from app.models.user import PatientProfile, ProfessionalProfile, User
 
-__all__ = ["Base", "TimestampMixin"]
+__all__ = [
+    "AuditLog",
+    "Base",
+    "ConsentRecord",
+    "HealthUnit",
+    "PatientProfile",
+    "ProfessionalProfile",
+    "TimestampMixin",
+    "User",
+    "UserSession",
+]

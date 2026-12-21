@@ -1,0 +1,79 @@
+{% extends "base.html" %}
+
+{% block title %}Gestão de Utilizadores — {{ app_name }}{% endblock %}
+
+{% block content %}
+<section class="card">
+  <h1>Gestão de Utilizadores</h1>
+  {% if notice %}
+    <div class="alert alert-success" role="status">{{ notice }}</div>
+  {% endif %}
+  {% if error %}
+    <div class="alert alert-error" role="alert">{{ error }}</div>
+  {% endif %}
+
+  <form method="get" action="/admin/users">
+    <div class="form-group">
+      <label for="search">Pesquisar (nome, telefone ou email)</label>
+      <input id="search" name="search" type="text" value="{{ search }}">
+    </div>
+    <div class="form-group">
+      <label for="role">Perfil</label>
+      <select id="role" name="role">
+        <option value="">Todos</option>
+        {% for r in roles %}
+          <option value="{{ r }}" {% if selected_role == r %}selected{% endif %}>{{ r }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="form-group">
+      <label for="status_filter">Estado</label>
+      <select id="status_filter" name="status_filter">
+        <option value="">Todos</option>
+        <option value="active" {% if selected_status == 'active' %}selected{% endif %}>Activo</option>
+        <option value="inactive" {% if selected_status == 'inactive' %}selected{% endif %}>Suspenso</option>
+      </select>
+    </div>
+    <button type="submit" class="btn">Filtrar</button>
+  </form>
+
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th scope="col">ID</th>
+          <th scope="col">Nome</th>
+          <th scope="col">Telefone</th>
+          <th scope="col">Perfil</th>
+          <th scope="col">Estado</th>
+          <th scope="col">Acção</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for u in users %}
+          <tr>
+            <td>{{ u.id }}</td>
+            <td>{{ u.full_name }}</td>
+            <td>{{ u.phone }}</td>
+            <td>{{ u.role }}</td>
+            <td>{% if u.is_active %}Activo{% else %}Suspenso{% endif %}</td>
+            <td>
+              {% if u.id != current_user.id %}
+                <form method="post" action="/admin/users/{{ u.id }}/status" class="inline-form">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                  <input type="hidden" name="is_active" value="{% if u.is_active %}false{% else %}true{% endif %}">
+                  <button type="submit" class="btn">{% if u.is_active %}Suspender{% else %}Activar{% endif %}</button>
+                </form>
+              {% else %}
+                <span class="muted">Conta actual</span>
+              {% endif %}
+            </td>
+          </tr>
+        {% else %}
+          <tr><td colspan="6">Nenhum utilizador encontrado.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}

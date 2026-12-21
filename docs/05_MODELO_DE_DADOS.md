@@ -395,3 +395,21 @@ Trilha de auditoria imutável (append-only) para segurança e responsabilizaçã
 | `created_at` | DATETIME | NOT NULL | Timestamp UTC imutável. |
 
 * **Índices:** `idx_audit_actor_time (actor_user_id, created_at DESC)`, `idx_audit_entity (entity_type, entity_id)`, `idx_audit_action_time (action, created_at DESC)`.
+
+### 3.18 `UserSession` *(Entidade Técnica de Suporte — Aditamento CP02 / ADR-007)*
+Armazena sessões autenticadas no servidor para garantir revogação imediata no logout, rotação de sessão no login, expiração por inactividade e vínculo de token CSRF sem dependências externas ao SQLite 3.
+
+| Atributo | Tipo | Restrições | Descrição |
+|---|---|---|---|
+| `id` | INTEGER | PK, AUTOINCREMENT | Identificador interno da sessão. |
+| `user_id` | INTEGER | FK → `User.id`, NOT NULL, ON DELETE CASCADE | Utilizador titular da sessão. |
+| `session_token_hash` | VARCHAR(64) | UNIQUE, NOT NULL, CHECK (`length(session_token_hash) = 64`) | Hash SHA-256 do token opaco presente no cookie `HttpOnly`. |
+| `csrf_token` | VARCHAR(64) | NOT NULL | Token CSRF sincronizado válido para esta sessão. |
+| `last_activity_at` | DATETIME | NOT NULL | Última actividade registada (controlo de expiração por inactividade). |
+| `expires_at` | DATETIME | NOT NULL | Data/hora limite absoluta da sessão (UTC). |
+| `revoked_at` | DATETIME | NULL | Data/hora UTC de revogação explícita (logout/suspensão). |
+| `ip_address` | VARCHAR(45) | NULL | Endereço de origem técnico. |
+| `user_agent` | VARCHAR(255) | NULL | Agente HTTP do cliente (truncado). |
+| `created_at` | DATETIME | NOT NULL | Timestamp UTC de emissão. |
+
+* **Índices:** `idx_user_session_active (user_id, revoked_at, expires_at)`.

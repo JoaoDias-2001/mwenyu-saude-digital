@@ -1,0 +1,78 @@
+{% extends "base.html" %}
+
+{% block title %}Criar conta de Paciente — {{ app_name }}{% endblock %}
+
+{% block content %}
+<section class="card">
+  <h1>Criar conta de Paciente</h1>
+  {% if error %}
+    <div class="alert alert-error" role="alert">{{ error }}</div>
+  {% endif %}
+  <form method="post" action="/auth/register">
+    <div class="form-group">
+      <label for="full_name">Nome completo</label>
+      <input id="full_name" name="full_name" type="text" required value="{{ form_data.get('full_name', '') }}">
+    </div>
+    <div class="form-group">
+      <label for="phone">Telefone angolano (+244XXXXXXXXX)</label>
+      <input id="phone" name="phone" type="tel" required value="{{ form_data.get('phone', '') }}">
+    </div>
+    <div class="form-group">
+      <label for="email">Email (opcional)</label>
+      <input id="email" name="email" type="email" value="{{ form_data.get('email', '') }}">
+    </div>
+    <div class="form-group">
+      <label for="password">Palavra-passe (mínimo 8 caracteres, maiúscula, minúscula e número)</label>
+      <input id="password" name="password" type="password" required autocomplete="new-password">
+    </div>
+    <div class="form-group">
+      <label for="date_of_birth">Data de nascimento</label>
+      <input id="date_of_birth" name="date_of_birth" type="date" required value="{{ form_data.get('date_of_birth', '') }}">
+    </div>
+    <div class="form-group">
+      <label for="sex">Sexo</label>
+      <select id="sex" name="sex" required>
+        {% for opt in sex_options %}
+          <option value="{{ opt }}" {% if form_data.get('sex') == opt %}selected{% endif %}>{{ opt }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="form-group">
+      <label for="province">Província</label>
+      <input id="province" name="province" type="text" required value="{{ form_data.get('province', '') }}">
+    </div>
+    <div class="form-group">
+      <label for="municipality">Município</label>
+      <input id="municipality" name="municipality" type="text" required value="{{ form_data.get('municipality', '') }}">
+    </div>
+    <div class="form-group">
+      <label for="commune">Comuna (opcional)</label>
+      <input id="commune" name="commune" type="text" value="{{ form_data.get('commune', '') }}">
+    </div>
+    <div class="form-group">
+      <label for="default_health_unit_id">Unidade sanitária de referência (opcional)</label>
+      <select id="default_health_unit_id" name="default_health_unit_id">
+        <option value="">Sem unidade seleccionada</option>
+        {% for unit in health_units %}
+          <option value="{{ unit.id }}" {% if form_data.get('default_health_unit_id')|string == unit.id|string %}selected{% endif %}>{{ unit.name }} ({{ unit.province }})</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="form-group">
+      <label for="emergency_contact_name">Nome do contacto de emergência (opcional)</label>
+      <input id="emergency_contact_name" name="emergency_contact_name" type="text" value="{{ form_data.get('emergency_contact_name', '') }}">
+    </div>
+    <div class="form-group">
+      <label for="emergency_contact_phone">Telefone de emergência (opcional, +244...)</label>
+      <input id="emergency_contact_phone" name="emergency_contact_phone" type="tel" value="{{ form_data.get('emergency_contact_phone', '') }}">
+    </div>
+    <div class="form-group">
+      <label class="checkbox-label">
+        <input type="checkbox" name="consent_data_processing" value="true" {% if form_data.get('consent_data_processing') %}checked{% endif %} required>
+        <span>Li e aceito o consentimento informado para o tratamento dos meus dados nesta plataforma académica.</span>
+      </label>
+    </div>
+    <button type="submit" class="btn">Criar conta</button>
+  </form>
+</section>
+{% endblock %}

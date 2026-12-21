@@ -10,10 +10,32 @@
   <a class="skip-link" href="#conteudo-principal">Saltar para o conteúdo principal</a>
   <header class="site-header">
     <div class="container">
-      <strong>{{ app_name }}</strong>
-      {% if demo_academic_mode %}
-        <span class="badge">Protótipo Académico</span>
-      {% endif %}
+      <div>
+        <a href="/"><strong>{{ app_name }}</strong></a>
+        {% if demo_academic_mode %}
+          <span class="badge">Protótipo Académico</span>
+        {% endif %}
+      </div>
+      <nav class="nav-links" aria-label="Navegação principal">
+        {% if current_user %}
+          {% if current_user.role == "PATIENT" %}
+            <a href="/patient/dashboard">Painel</a>
+          {% elif current_user.role == "PROFESSIONAL" and current_user.professional_profile and current_user.professional_profile.is_verified %}
+            <a href="/professional/dashboard">Painel</a>
+          {% elif current_user.role == "ADMIN" %}
+            <a href="/admin/dashboard">Administração</a>
+          {% endif %}
+          <a href="/profile">Perfil</a>
+          <a href="/profile/consents">Consentimentos</a>
+          <form method="post" action="/auth/logout" class="inline-form">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+            <button type="submit" class="btn btn-outline">Terminar sessão</button>
+          </form>
+        {% else %}
+          <a href="/auth/login">Entrar</a>
+          <a href="/auth/register">Criar conta</a>
+        {% endif %}
+      </nav>
     </div>
   </header>
   <main id="conteudo-principal" class="container">

@@ -1,0 +1,71 @@
+{% extends "base.html" %}
+
+{% block title %}Consentimentos Informados — {{ app_name }}{% endblock %}
+
+{% block content %}
+<section class="card">
+  <h1>Gestão de Consentimentos</h1>
+  {% if notice %}
+    <div class="alert alert-success" role="status">{{ notice }}</div>
+  {% endif %}
+  {% if error %}
+    <div class="alert alert-error" role="alert">{{ error }}</div>
+  {% endif %}
+
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th scope="col">Finalidade</th>
+          <th scope="col">Estado actual</th>
+          <th scope="col">Acção</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for ctype in consent_types %}
+          <tr>
+            <td>{{ consent_labels[ctype] }} <span class="muted">({{ ctype }})</span></td>
+            <td>{% if current_states[ctype] %}<strong>Concedido</strong>{% else %}Não concedido{% endif %}</td>
+            <td>
+              <form method="post" action="/profile/consents" class="inline-form">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                <input type="hidden" name="consent_type" value="{{ ctype }}">
+                <input type="hidden" name="granted" value="{% if current_states[ctype] %}false{% else %}true{% endif %}">
+                <button type="submit" class="btn">{% if current_states[ctype] %}Revogar{% else %}Conceder{% endif %}</button>
+              </form>
+            </td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section class="card">
+  <h2>Histórico Imutável de Consentimentos</h2>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th scope="col">Data (UTC)</th>
+          <th scope="col">Tipo</th>
+          <th scope="col">Decisão</th>
+          <th scope="col">Versão</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for item in history %}
+          <tr>
+            <td>{{ item.recorded_at }}</td>
+            <td>{{ item.consent_type }}</td>
+            <td>{% if item.granted %}Concedido{% else %}Revogado{% endif %}</td>
+            <td>{{ item.policy_version }}</td>
+          </tr>
+        {% else %}
+          <tr><td colspan="4">Sem registos de consentimento.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}

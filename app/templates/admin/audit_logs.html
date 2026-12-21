@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+
+{% block title %}Trilha de Auditoria — {{ app_name }}{% endblock %}
+
+{% block content %}
+<section class="card">
+  <h1>Trilha de Auditoria (Somente Leitura)</h1>
+  {% if error %}
+    <div class="alert alert-error" role="alert">{{ error }}</div>
+  {% endif %}
+
+  <form method="get" action="/admin/audit-logs">
+    <div class="form-group">
+      <label for="action">Acção</label>
+      <input id="action" name="action" type="text" value="{{ filters['action'] }}">
+    </div>
+    <div class="form-group">
+      <label for="entity_type">Entidade</label>
+      <input id="entity_type" name="entity_type" type="text" value="{{ filters['entity_type'] }}">
+    </div>
+    <div class="form-group">
+      <label for="outcome">Resultado</label>
+      <select id="outcome" name="outcome">
+        <option value="">Todos</option>
+        {% for o in outcomes %}
+          <option value="{{ o }}" {% if filters['outcome'] == o %}selected{% endif %}>{{ o }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <button type="submit" class="btn">Filtrar registos</button>
+  </form>
+
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th scope="col">Data (UTC)</th>
+          <th scope="col">Utilizador</th>
+          <th scope="col">Acção</th>
+          <th scope="col">Entidade</th>
+          <th scope="col">Resultado</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for log in logs %}
+          <tr>
+            <td>{{ log.created_at }}</td>
+            <td>{{ log.actor_user_id or '-' }} ({{ log.actor_role or '-' }})</td>
+            <td>{{ log.action }}</td>
+            <td>{{ log.entity_type }}:{{ log.entity_id or '-' }}</td>
+            <td>{{ log.outcome }}</td>
+          </tr>
+        {% else %}
+          <tr><td colspan="5">Sem registos encontrados.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}

@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+
+{% block title %}Iniciar sessão — {{ app_name }}{% endblock %}
+
+{% block content %}
+<section class="card">
+  <h1>Iniciar sessão</h1>
+  {% if notice %}
+    <div class="alert alert-success" role="status">{{ notice }}</div>
+  {% endif %}
+  {% if error %}
+    <div class="alert alert-error" role="alert">{{ error }}</div>
+  {% endif %}
+  <form method="post" action="/auth/login">
+    <div class="form-group">
+      <label for="identifier">Telefone (+244...) ou Email</label>
+      <input id="identifier" name="identifier" type="text" required value="{{ identifier }}">
+    </div>
+    <div class="form-group">
+      <label for="password">Palavra-passe</label>
+      <input id="password" name="password" type="password" required autocomplete="current-password">
+    </div>
+    <button type="submit" class="btn">Entrar</button>
+  </form>
+  <p class="muted">Ainda não tem conta? <a href="/auth/register">Criar conta de Paciente</a> ou <a href="/auth/register/professional">Registo de Profissional</a>.</p>
+</section>
+{% endblock %}

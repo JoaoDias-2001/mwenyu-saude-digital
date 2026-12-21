@@ -61,6 +61,24 @@
 * **Consequências:** Revogação imediata de sessões no servidor e alinhamento natural com HTMX e navegação web tradicional.
 * **Estado:** Definida (em validação final do CP00).
 
+### 3.18 `UserSession` *(Entidade Técnica de Suporte — Aditamento CP02 / ADR-007)*
+Armazena sessões autenticadas no servidor para garantir revogação imediata no logout, rotação de sessão no login, expiração por inactividade e vínculo de token CSRF sem dependências externas ao SQLite 3.
+
+| Atributo | Tipo | Restrições | Descrição |
+|---|---|---|---|
+| `id` | INTEGER | PK, AUTOINCREMENT | Identificador interno da sessão. |
+| `user_id` | INTEGER | FK → `User.id`, NOT NULL, ON DELETE CASCADE | Utilizador titular da sessão. |
+| `session_token_hash` | VARCHAR(64) | UNIQUE, NOT NULL, CHECK (`length(session_token_hash) = 64`) | Hash SHA-256 do token opaco presente no cookie `HttpOnly`. |
+| `csrf_token` | VARCHAR(64) | NOT NULL | Token CSRF sincronizado válido para esta sessão. |
+| `last_activity_at` | DATETIME | NOT NULL | Última actividade registada (controlo de expiração por inactividade). |
+| `expires_at` | DATETIME | NOT NULL | Data/hora limite absoluta da sessão (UTC). |
+| `revoked_at` | DATETIME | NULL | Data/hora UTC de revogação explícita (logout/suspensão). |
+| `ip_address` | VARCHAR(45) | NULL | Endereço de origem técnico. |
+| `user_agent` | VARCHAR(255) | NULL | Agente HTTP do cliente (truncado). |
+| `created_at` | DATETIME | NOT NULL | Timestamp UTC de emissão. |
+
+* **Índices:** `idx_user_session_active (user_id, revoked_at, expires_at)`.
+
 ### ADR-008 — QR Code com Token Opaco e Hash SHA-256 (Resolução Técnica de `PV-04`)
 * **Contexto:** Um código QR pode ser fotografado ou lido por terceiros não autorizados; embutir dados clínicos em texto claro cria risco grave de privacidade.
 * **Decisão Técnica Definida (`PV-04`):**

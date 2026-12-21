@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+
+{% block title %}Painel de Administração — {{ app_name }}{% endblock %}
+
+{% block content %}
+<section class="card">
+  <h1>Painel de Administração</h1>
+  <p>Utilizadores registados: <strong>{{ total_users }}</strong> | Profissionais pendentes: <strong>{{ pending_professionals_count }}</strong> | Unidades sanitárias: <strong>{{ total_health_units }}</strong></p>
+  <p>
+    <a class="btn" href="/admin/users">Utilizadores</a>
+    <a class="btn" href="/admin/professionals">Profissionais</a>
+    <a class="btn btn-secondary" href="/admin/health-units">Unidades Sanitárias</a>
+    <a class="btn btn-secondary" href="/admin/audit-logs">Auditoria</a>
+  </p>
+</section>
+{% endblock %}
