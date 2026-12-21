@@ -14,6 +14,7 @@ from app.routers.admin import router as admin_router
 from app.routers.auth import router as auth_router
 from app.routers.profile import router as profile_router
 from app.routers.templates import render_template
+from app.routers.triage import router as triage_router
 from app.routers.web import router as web_router
 
 logger = logging.getLogger("mwenyu.main")
@@ -38,6 +39,7 @@ NO_STORE_PREFIXES = (
     "/patient",
     "/professional",
     "/admin",
+    "/triage",
 )
 
 FRIENDLY_ERROR_MESSAGES = {
@@ -105,7 +107,6 @@ def create_app() -> FastAPI:
     @application.exception_handler(StarletteHTTPException)
     @application.exception_handler(HTTPException)
     async def http_exception_handler(request: Request, exc: StarletteHTTPException) -> Response:
-        # Preserva redireccionamentos (303) e respostas JSON da API (/api/*)
         if exc.status_code in {301, 302, 303, 307, 308}:
             return Response(status_code=exc.status_code, headers=dict(exc.headers or {}))
         if request.url.path.startswith("/api/"):
@@ -123,7 +124,11 @@ def create_app() -> FastAPI:
                 "Regresse à página inicial ou tente novamente.",
             ),
         )
-        detail_text = str(exc.detail) if isinstance(exc.detail, str) and exc.status_code == 403 else description
+        detail_text = (
+            str(exc.detail)
+            if isinstance(exc.detail, str) and exc.status_code == 403
+            else description
+        )
         return render_template(
             request,
             "errors/error.html",
@@ -146,6 +151,7 @@ def create_app() -> FastAPI:
     application.include_router(web_router)
     application.include_router(auth_router)
     application.include_router(profile_router)
+    application.include_router(triage_router)
     application.include_router(admin_router)
 
     return application

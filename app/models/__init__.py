@@ -5,6 +5,7 @@ from app.models.base import Base, TimestampMixin
 from app.models.consent import ConsentRecord
 from app.models.health_unit import HealthUnit
 from app.models.session import UserSession
+from app.models.triage import TriageAnswer, TriageResult, TriageRule, TriageSession
 from app.models.user import PatientProfile, ProfessionalProfile, User
 
 __all__ = [
@@ -15,6 +16,10 @@ __all__ = [
     "PatientProfile",
     "ProfessionalProfile",
     "TimestampMixin",
+    "TriageAnswer",
+    "TriageResult",
+    "TriageRule",
+    "TriageSession",
     "User",
     "UserSession",
 ]

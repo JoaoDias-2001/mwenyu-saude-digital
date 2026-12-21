@@ -1,0 +1,58 @@
+{% import "components/ui.html" as ui %}
+
+<div class="d-flex justify-content-between align-items-center mb-2">
+  <h2 class="h3 mb-0">Triagens Autorizadas</h2>
+  <span class="mw-text-secondary small" role="status">{{ sessions|length }} registo(s)</span>
+</div>
+
+{% if sessions %}
+  <div class="table-responsive">
+    <table class="table mw-table">
+      <thead>
+        <tr>
+          <th scope="col">ID</th>
+          <th scope="col">Paciente</th>
+          <th scope="col">Queixa Principal</th>
+          <th scope="col">Prioridade Automática</th>
+          <th scope="col">Estado</th>
+          <th scope="col">Acção</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for s in sessions %}
+          <tr>
+            <td>#{{ s.id }}</td>
+            <td>
+              <div class="fw-semibold">{{ s.patient.user.full_name if s.patient and s.patient.user else '-' }}</div>
+              <div class="small mw-text-secondary">{{ s.patient.patient_code if s.patient else '' }}</div>
+            </td>
+            <td>{{ chief_complaint_labels.get(s.chief_complaint, s.chief_complaint) }}</td>
+            <td>
+              {% if s.result %}
+                {% set cfg = priority_badge_map.get(s.result.priority_level, ('primary', 'info')) %}
+                {{ ui.badge(s.result.priority_level, cfg[0], cfg[1]) }}
+                {% if s.result.professional_priority_override %}
+                  <div class="small mw-text-secondary mt-1">Revista: {{ s.result.professional_priority_override }}</div>
+                {% endif %}
+              {% else %}
+                {{ ui.badge("UNCLASSIFIED", "offline", "warning") }}
+              {% endif %}
+            </td>
+            <td>
+              {% if s.status == "REVIEWED" %}
+                {{ ui.badge("Revista", "success", "check") }}
+              {% else %}
+                {{ ui.badge("Pendente", "warning", "clock") }}
+              {% endif %}
+            </td>
+            <td>
+              <a class="btn btn-primary btn-sm" href="/professional/triages/{{ s.id }}">Avaliar</a>
+            </td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+{% else %}
+  {{ ui.empty_state("Sem triagens na fila", "Não existem sessões de triagem autorizadas para a sua unidade sanitária com os filtros seleccionados.") }}
+{% endif %}

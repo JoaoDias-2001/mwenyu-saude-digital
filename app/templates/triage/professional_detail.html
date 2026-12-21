@@ -1,0 +1,145 @@
+{% extends "layouts/app.html" %}
+{% import "components/ui.html" as ui %}
+
+{% block title %}Avaliação da Triagem #{{ triage_session.id }} — {{ app_name }}{% endblock %}
+
+{% block content %}
+{{ ui.page_header(
+  "Avaliação Profissional — Triagem #" ~ triage_session.id,
+  "Paciente: " ~ (triage_session.patient.user.full_name if triage_session.patient and triage_session.patient.user else '-') ~ " (" ~ (triage_session.patient.patient_code if triage_session.patient else '') ~ ")",
+  triage_session.status,
+  "success" if triage_session.status == "REVIEWED" else "warning"
+) }}
+
+{% if notice %}
+  {{ ui.alert(notice, "success") }}
+{% endif %}
+{% if error %}
+  {{ ui.alert(error, "danger", "review-error") }}
+{% endif %}
+
+<div class="row g-3">
+  <div class="col-12 col-lg-7">
+    <section class="mw-card mb-3">
+      <h2 class="h3 mb-3">Resultado Automático Determinístico</h2>
+      {% if result %}
+        {% set cfg = priority_badge_map.get(result.priority_level, ('primary', 'info')) %}
+        <div class="d-flex flex-wrap gap-2 mb-3">
+          {{ ui.badge("Automática: " ~ result.priority_level, cfg[0], cfg[1]) }}
+          {% if result.has_red_flags %}
+            {{ ui.badge("Sinal de Perigo Activado", "danger", "warning") }}
+          {% endif %}
+          {% if result.is_demo_academic %}
+            {{ ui.badge("Regra DEMO_ACADEMICO", "warning", "info") }}
+          {% endif %}
+        </div>
+        <dl class="row small mb-0">
+          <dt class="col-12 col-md-4 mw-text-secondary">Queixa principal</dt>
+          <dd class="col-12 col-md-8">{{ chief_complaint_labels.get(triage_session.chief_complaint, triage_session.chief_complaint) }}</dd>
+
+          <dt class="col-12 col-md-4 mw-text-secondary">Regra aplicada (snapshot)</dt>
+          <dd class="col-12 col-md-8"><code>{{ result.rule_snapshot_version }}</code></dd>
+
+          <dt class="col-12 col-md-4 mw-text-secondary">Orientação apresentada</dt>
+          <dd class="col-12 col-md-8">{{ result.guidance_text }}</dd>
+        </dl>
+      {% else %}
+        {{ ui.alert("Sessão sem classificação automática (UNCLASSIFIED). Não possui TriageResult para reclassificação.", "offline") }}
+      {% endif %}
+    </section>
+
+    <section class="mw-card">
+      <h2 class="h3 mb-3">Respostas Recolhidas por Etapa</h2>
+      <div class="table-responsive">
+        <table class="table mw-table">
+          <thead>
+            <tr>
+              <th scope="col">Etapa</th>
+              <th scope="col">Item</th>
+              <th scope="col">Resposta</th>
+              <th scope="col">Duração / Intensidade</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for ans in triage_session.answers %}
+              <tr>
+                <td>Etapa {{ ans.step_number }}</td>
+                <td>
+                  {% if ans.question_code == "CHIEF_COMPLAINT" %}
+                    Queixa Principal
+                  {% elif ans.is_red_flag_answer %}
+                    {{ red_flag_labels.get(ans.question_code, ans.question_code) }}
+                  {% else %}
+                    {{ symptom_labels.get(ans.question_code, ans.question_code) }}
+                  {% endif %}
+                </td>
+                <td>
+                  {% if ans.is_red_flag_answer and ans.answer_value == "sim" %}
+                    {{ ui.badge("SIM (Sinal de Perigo)", "danger", "warning") }}
+                  {% elif ans.question_code == "CHIEF_COMPLAINT" %}
+                    {{ chief_complaint_labels.get(ans.answer_value, ans.answer_value) }}
+                  {% else %}
+                    {{ ans.answer_value|upper }}
+                  {% endif %}
+                </td>
+                <td>
+                  {% if ans.duration_category or ans.intensity_level %}
+                    {{ duration_labels.get(ans.duration_category, ans.duration_category or '-') }} /
+                    {{ intensity_labels.get(ans.intensity_level, ans.intensity_level or '-') }}
+                  {% else %}
+                    —
+                  {% endif %}
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+
+  <div class="col-12 col-lg-5">
+    <section class="mw-card">
+      <h2 class="h3 mb-3">Registo de Avaliação Profissional</h2>
+      {% if result %}
+        <p class="small mw-text-secondary mb-3">
+          A classificação automática original (<strong>{{ result.priority_level }}</strong>) será sempre preservada separadamente para rastreabilidade.
+        </p>
+
+        <form method="post" action="/professional/triages/{{ triage_session.id }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+
+          <div class="mb-3">
+            <label class="form-label" for="professional_priority_override">Reclassificação de prioridade (opcional)</label>
+            <select id="professional_priority_override" name="professional_priority_override" class="form-select">
+              <option value="">Manter prioridade automática ({{ result.priority_level }})</option>
+              {% for p in priorities %}
+                <option value="{{ p }}" {% if result.professional_priority_override == p %}selected{% endif %}>{{ p }}</option>
+              {% endfor %}
+            </select>
+          </div>
+
+          <div class="mb-4">
+            <label class="form-label" for="professional_notes">Observações e justificação profissional</label>
+            <textarea
+              id="professional_notes"
+              name="professional_notes"
+              rows="5"
+              class="form-control"
+              required
+              {% if error %}aria-invalid="true" aria-describedby="review-error"{% endif %}
+            >{{ result.professional_notes or '' }}</textarea>
+          </div>
+
+          <div class="d-grid gap-2">
+            <button type="submit" class="btn btn-primary">Confirmar revisão profissional</button>
+            <a class="btn btn-outline-secondary" href="/professional/triages">Voltar à fila</a>
+          </div>
+        </form>
+      {% else %}
+        <a class="btn btn-outline-secondary" href="/professional/triages">Voltar à fila</a>
+      {% endif %}
+    </section>
+  </div>
+</div>
+{% endblock %}

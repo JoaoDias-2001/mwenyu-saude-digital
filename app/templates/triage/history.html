@@ -1,0 +1,63 @@
+{% extends "layouts/app.html" %}
+{% import "components/ui.html" as ui %}
+
+{% block title %}Histórico de Triagens — {{ app_name }}{% endblock %}
+
+{% block content %}
+{{ ui.page_header("Histórico de Triagens", "Consulte as suas sessões anteriores, prioridades produzidas e estado de revisão profissional.") }}
+
+<div class="mb-3">
+  <a class="btn btn-primary" href="/triage/new">Iniciar nova triagem</a>
+</div>
+
+<section class="mw-card">
+  {% if sessions %}
+    <div class="table-responsive">
+      <table class="table mw-table">
+        <thead>
+          <tr>
+            <th scope="col">Data (UTC)</th>
+            <th scope="col">Queixa Principal</th>
+            <th scope="col">Prioridade</th>
+            <th scope="col">Estado</th>
+            <th scope="col">Revisão Profissional</th>
+            <th scope="col">Acção</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for s in sessions %}
+            <tr>
+              <td>{{ s.created_at }}</td>
+              <td class="fw-semibold">{{ chief_complaint_labels.get(s.chief_complaint, s.chief_complaint) }}</td>
+              <td>
+                {% if s.result %}
+                  {% set cfg = priority_badge_map.get(s.result.priority_level, ('primary', 'info')) %}
+                  {{ ui.badge(s.result.priority_level, cfg[0], cfg[1]) }}
+                {% else %}
+                  {{ ui.badge("Sem classificação", "offline", "warning") }}
+                {% endif %}
+              </td>
+              <td>{{ s.status }}</td>
+              <td>
+                {% if s.status == "REVIEWED" and s.result %}
+                  {{ ui.badge("Avaliada por profissional", "success", "check") }}
+                  {% if s.result.professional_priority_override %}
+                    <div class="small mw-text-secondary mt-1">Revista para: {{ s.result.professional_priority_override }}</div>
+                  {% endif %}
+                {% else %}
+                  {{ ui.badge("Pendente", "offline", "clock") }}
+                {% endif %}
+              </td>
+              <td>
+                <a class="btn btn-outline-primary btn-sm" href="/triage/{{ s.id }}/result">Ver resultado</a>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    {{ ui.empty_state("Ainda não realizou nenhuma triagem", "Quando concluir uma triagem de sintomas, o resultado e as orientações ficarão disponíveis aqui.", "Iniciar primeira triagem", "/triage/new") }}
+  {% endif %}
+</section>
+{% endblock %}

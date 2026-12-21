@@ -1,0 +1,77 @@
+/* Estilos específicos do Wizard de Triagem (CP04) — WCAG 2.2 AA & Mobile-First */
+
+.mw-stepper {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+}
+
+.mw-step-pill {
+  display: inline-flex;
+  align-items: center;
+  min-height: 36px;
+  padding: 0.3rem 0.75rem;
+  border-radius: 999px;
+  font-size: 0.875rem;
+  font-weight: 600;
+  border: 1px solid var(--mw-border);
+  background-color: var(--mw-surface);
+  color: var(--mw-text-secondary);
+}
+
+.mw-step-pill.is-current {
+  background-color: var(--mw-primary);
+  border-color: var(--mw-primary);
+  color: #FFFFFF;
+}
+
+.mw-step-pill.is-done {
+  background-color: var(--mw-success-soft);
+  border-color: var(--mw-success);
+  color: var(--mw-success);
+}
+
+.mw-choice-card {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75rem;
+  min-height: 54px;
+  padding: 0.9rem 1rem;
+  border: 2px solid var(--mw-border);
+  border-radius: 0.5rem;
+  background-color: var(--mw-surface);
+  cursor: pointer;
+}
+
+.mw-choice-card:hover {
+  border-color: var(--mw-primary);
+  background-color: var(--mw-primary-soft);
+}
+
+.mw-choice-card:has(input:checked) {
+  border-color: var(--mw-primary);
+  background-color: var(--mw-primary-soft);
+}
+
+.mw-choice-inline {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 48px;
+  padding: 0.55rem 1rem;
+  border: 2px solid var(--mw-border);
+  border-radius: 0.5rem;
+  background-color: var(--mw-surface);
+  cursor: pointer;
+}
+
+.mw-choice-inline:has(input:checked) {
+  border-color: var(--mw-primary);
+  background-color: var(--mw-primary-soft);
+}
+
+.mw-card-urgent {
+  border-color: var(--mw-danger);
+  border-width: 2px;
+  background-color: var(--mw-danger-soft);
+}

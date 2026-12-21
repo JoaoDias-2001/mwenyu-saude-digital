@@ -59,9 +59,10 @@ def build_navigation_items(user: User | None) -> list[dict[str, str]]:
     if user.role == "PATIENT":
         return [
             {"label": "Início", "short": "Início", "href": "/patient/dashboard", "icon": "home"},
+            {"label": "Nova Triagem", "short": "Triagem", "href": "/triage/new", "icon": "clipboard"},
+            {"label": "Histórico", "short": "Histórico", "href": "/triage/history", "icon": "clock"},
             {"label": "Meu Perfil", "short": "Perfil", "href": "/profile", "icon": "user"},
             {"label": "Consentimentos", "short": "Consents.", "href": "/profile/consents", "icon": "shield"},
-            {"label": "Modo Offline", "short": "Offline", "href": "/offline", "icon": "wifi"},
         ]
 
     if user.role == "PROFESSIONAL":
@@ -69,11 +70,10 @@ def build_navigation_items(user: User | None) -> list[dict[str, str]]:
         if is_verified:
             return [
                 {"label": "Painel Clínico", "short": "Painel", "href": "/professional/dashboard", "icon": "stethoscope"},
+                {"label": "Triagens", "short": "Triagens", "href": "/professional/triages", "icon": "clipboard"},
                 {"label": "Meu Perfil", "short": "Perfil", "href": "/profile", "icon": "user"},
                 {"label": "Consentimentos", "short": "Consents.", "href": "/profile/consents", "icon": "shield"},
-                {"label": "Modo Offline", "short": "Offline", "href": "/offline", "icon": "wifi"},
             ]
-        # Profissional não verificado não vê rotas clínicas no menu
         return [
             {"label": "Meu Perfil", "short": "Perfil", "href": "/profile", "icon": "user"},
             {"label": "Consentimentos", "short": "Consents.", "href": "/profile/consents", "icon": "shield"},

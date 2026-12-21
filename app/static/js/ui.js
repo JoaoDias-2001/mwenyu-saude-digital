@@ -1,4 +1,4 @@
-/* MWENYU Saúde Digital — Interacções UX, HTMX e Conectividade Informativa (CP03) */
+/* MWENYU Saúde Digital — Interacções UX, HTMX e Conectividade Informativa (CP03/CP04) */
 (function () {
   "use strict";
 
@@ -46,7 +46,7 @@
     }
   });
 
-  /* 2. Prevenção de submissões duplicadas em formulários padrão e HTMX */
+  /* 2. Prevenção de submissões duplicadas preservando name/value do botão clicado (ex.: wizard nav_action) */
   document.addEventListener("submit", function (event) {
     var form = event.target;
     if (!form || form.tagName !== "FORM") {
@@ -60,11 +60,13 @@
       return;
     }
     form.dataset.mwSubmitting = "true";
-    var buttons = form.querySelectorAll('button[type="submit"], input[type="submit"]');
-    buttons.forEach(function (btn) {
-      btn.disabled = true;
-      btn.setAttribute("aria-busy", "true");
-    });
+    window.setTimeout(function () {
+      var buttons = form.querySelectorAll('button[type="submit"], input[type="submit"]');
+      buttons.forEach(function (btn) {
+        btn.disabled = true;
+        btn.setAttribute("aria-busy", "true");
+      });
+    }, 0);
   });
 
   document.addEventListener("htmx:beforeRequest", function (event) {
@@ -119,7 +121,7 @@
     showGlobalError("Sem ligação ao servidor. Verifique a sua ligação à Internet e tente novamente.");
   });
 
-  /* 4. Estado informativo de conectividade (offline/online — apenas UX no CP03) */
+  /* 4. Estado informativo de conectividade (offline/online — sincronização entra no CP08) */
   function syncConnectivityUi() {
     var online = navigator.onLine !== false;
     var banner = document.getElementById("mw-offline-banner");

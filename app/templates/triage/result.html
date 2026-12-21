@@ -1,0 +1,144 @@
+{% extends "layouts/app.html" %}
+{% import "components/ui.html" as ui %}
+
+{% block title %}Resultado da Triagem #{{ triage_session.id }} — {{ app_name }}{% endblock %}
+
+{% block content %}
+{{ ui.page_header(
+  "Resultado da Triagem #" ~ triage_session.id,
+  "Avaliação determinística registada em " ~ triage_session.created_at,
+  "Demonstração Académica" if (result and result.is_demo_academic) or demo_academic_mode else "Operacional",
+  "warning" if (result and result.is_demo_academic) or demo_academic_mode else "primary"
+) }}
+
+{{ ui.alert(disclaimer_text, "warning", "non-diagnostic-disclaimer") }}
+
+{% if result %}
+  {% set badge_cfg = priority_badge_map.get(result.priority_level, ('primary', 'info')) %}
+  <section class="mw-card mb-4 {% if result.priority_level == 'URGENTE' %}mw-card-urgent{% endif %}">
+    <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+      <div>
+        <div class="small mw-text-secondary fw-semibold">Classificação Automática Original</div>
+        <div class="mt-1">{{ ui.badge("Prioridade " ~ result.priority_level, badge_cfg[0], badge_cfg[1]) }}</div>
+      </div>
+      <div class="d-flex flex-wrap gap-2">
+        {% if result.has_red_flags %}
+          {{ ui.badge("Sinal de Perigo Detectado", "danger", "warning") }}
+        {% endif %}
+        {% if triage_session.status == "REVIEWED" %}
+          {{ ui.badge("Avaliada por profissional", "success", "check") }}
+        {% else %}
+          {{ ui.badge("Aguarda revisão profissional", "offline", "clock") }}
+        {% endif %}
+      </div>
+    </div>
+
+    <h2 class="h3 mb-2">Orientação de Encaminhamento (Demonstrativa)</h2>
+    <p class="mb-3">{{ result.guidance_text }}</p>
+
+    <dl class="row small mb-0">
+      <dt class="col-12 col-md-4 mw-text-secondary">Queixa principal</dt>
+      <dd class="col-12 col-md-8">{{ chief_complaint_labels.get(triage_session.chief_complaint, triage_session.chief_complaint) }}</dd>
+
+      <dt class="col-12 col-md-4 mw-text-secondary">Versão das regras aplicada</dt>
+      <dd class="col-12 col-md-8"><code>{{ result.rule_snapshot_version }}</code></dd>
+
+      <dt class="col-12 col-md-4 mw-text-secondary">Data da avaliação (UTC)</dt>
+      <dd class="col-12 col-md-8">{{ result.created_at }}</dd>
+    </dl>
+  </section>
+
+  {% if result.reviewed_at %}
+    {% set rev_priority = result.professional_priority_override or result.priority_level %}
+    {% set rev_cfg = priority_badge_map.get(rev_priority, ('secondary', 'check')) %}
+    <section class="mw-card mb-4">
+      <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-2">
+        <h2 class="h3 mb-0">Avaliação Profissional</h2>
+        {{ ui.badge("Avaliada por profissional", "success", "check") }}
+      </div>
+      {% if result.professional_priority_override %}
+        <p class="mb-2">
+          Prioridade revista pelo profissional:
+          {{ ui.badge(result.professional_priority_override, rev_cfg[0], rev_cfg[1]) }}
+          <span class="small mw-text-secondary">(classificação automática original preservada: {{ result.priority_level }})</span>
+        </p>
+      {% endif %}
+      {% if result.professional_notes %}
+        <p class="mb-2"><strong>Observações:</strong> {{ result.professional_notes }}</p>
+      {% endif %}
+      <p class="small mw-text-secondary mb-0">
+        Revisto em {{ result.reviewed_at }}
+        {% if result.reviewed_by_professional and result.reviewed_by_professional.user %}
+          por {{ result.reviewed_by_professional.user.full_name }}
+        {% endif %}.
+      </p>
+    </section>
+  {% endif %}
+{% else %}
+  <section class="mw-card mb-4">
+    <div class="mb-2">{{ ui.badge("Avaliação Não Concluída (Sem Classificação Automática)", "offline", "warning") }}</div>
+    <h2 class="h3 mb-2">Nenhuma prioridade automática foi atribuída</h2>
+    <p class="mb-0">
+      As respostas foram guardadas em estado seguro (<code>UNCLASSIFIED</code>), pois não existe regra elegível aplicável no modo actual.
+      Por segurança, o sistema não atribui automaticamente prioridade <strong>BAIXA</strong>. Procure avaliação presencial ou por um profissional de saúde.
+    </p>
+  </section>
+{% endif %}
+
+<section class="mw-card mb-4">
+  <h2 class="h3 mb-3">Respostas Registadas</h2>
+  <div class="table-responsive">
+    <table class="table mw-table">
+      <thead>
+        <tr>
+          <th scope="col">Etapa</th>
+          <th scope="col">Questão / Sintoma</th>
+          <th scope="col">Resposta</th>
+          <th scope="col">Duração / Intensidade</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for ans in triage_session.answers %}
+          <tr>
+            <td>Etapa {{ ans.step_number }}</td>
+            <td>
+              {% if ans.question_code == "CHIEF_COMPLAINT" %}
+                Queixa Principal
+              {% elif ans.is_red_flag_answer %}
+                {{ red_flag_labels.get(ans.question_code, ans.question_code) }}
+              {% else %}
+                {{ symptom_labels.get(ans.question_code, ans.question_code) }}
+              {% endif %}
+            </td>
+            <td>
+              {% if ans.question_code == "CHIEF_COMPLAINT" %}
+                {{ chief_complaint_labels.get(ans.answer_value, ans.answer_value) }}
+              {% else %}
+                {{ ans.answer_value|upper }}
+              {% endif %}
+            </td>
+            <td>
+              {% if ans.duration_category or ans.intensity_level %}
+                {{ duration_labels.get(ans.duration_category, ans.duration_category or '-') }} /
+                {{ intensity_labels.get(ans.intensity_level, ans.intensity_level or '-') }}
+              {% else %}
+                —
+              {% endif %}
+            </td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<div class="d-flex flex-wrap gap-2">
+  <a class="btn btn-primary" href="/triage/new">Iniciar nova triagem</a>
+  <a class="btn btn-outline-secondary" href="/triage/history">Voltar ao histórico</a>
+  {% if result and result.priority_level != "URGENTE" %}
+    <button type="button" class="btn btn-outline-primary" disabled aria-disabled="true">
+      Pedir teleconsulta com esta triagem (Disponível no CP05)
+    </button>
+  {% endif %}
+</div>
+{% endblock %}

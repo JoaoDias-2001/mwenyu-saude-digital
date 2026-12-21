@@ -1,0 +1,242 @@
+{% extends "layouts/app.html" %}
+{% import "components/ui.html" as ui %}
+
+{% block title %}Nova Triagem (Passo {{ step }} de {{ total_steps }}) — {{ app_name }}{% endblock %}
+
+{% block content %}
+{{ ui.page_header(
+  "Triagem de Sintomas",
+  "Passo " ~ step ~ " de " ~ total_steps ~ " — Responda com calma às perguntas abaixo.",
+  "Demonstração Académica (PV-01 Pendente)" if demo_academic_mode else "Modo Operacional",
+  "warning" if demo_academic_mode else "primary"
+) }}
+
+<div class="mw-stepper mb-3" aria-label="Progresso do questionário">
+  <span class="mw-step-pill {% if step == 1 %}is-current{% elif step > 1 %}is-done{% endif %}">1. Queixa</span>
+  <span class="mw-step-pill {% if step == 2 %}is-current{% elif step > 2 %}is-done{% endif %}">2. Sinais de Perigo</span>
+  <span class="mw-step-pill {% if step == 3 %}is-current{% elif step > 3 %}is-done{% endif %}">3. Sintomas</span>
+  <span class="mw-step-pill {% if step == 4 %}is-current{% endif %}">4. Revisão</span>
+</div>
+
+{% if not has_eligible_rules %}
+  {{ ui.alert("Atenção: Não existem regras clinicamente validadas activas para o modo actual. A submissão será registada em estado seguro sem atribuição automática de prioridade.", "warning") }}
+{% endif %}
+
+{% if error %}
+  {{ ui.alert(error, "danger", "triage-wizard-error") }}
+{% endif %}
+
+<section class="mw-card">
+  <form method="post" action="/triage/new" novalidate>
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <input type="hidden" name="current_step" value="{{ step }}">
+    <input type="hidden" name="client_operation_id" value="{{ wizard_data['client_operation_id'] }}">
+
+    {% if step != 1 %}
+      <input type="hidden" name="chief_complaint" value="{{ wizard_data['chief_complaint'] }}">
+      <input type="hidden" name="health_unit_id" value="{{ wizard_data['health_unit_id'] }}">
+    {% endif %}
+    {% if step != 2 %}
+      {% for q in red_flag_questions %}
+        <input type="hidden" name="rf_{{ q.code }}" value="{{ wizard_data['red_flags'].get(q.code, '') }}">
+      {% endfor %}
+    {% endif %}
+    {% if step != 3 %}
+      {% for sym in wizard_data['selected_symptoms'] %}
+        <input type="hidden" name="selected_symptoms" value="{{ sym }}">
+      {% endfor %}
+      <input type="hidden" name="duration_category" value="{{ wizard_data['duration_category'] }}">
+      <input type="hidden" name="intensity_level" value="{{ wizard_data['intensity_level'] }}">
+    {% endif %}
+
+    {% if step == 1 %}
+      <fieldset class="mw-fieldset">
+        <legend>Etapa 1 — Seleccione a Queixa Principal</legend>
+        <p class="mw-text-secondary mb-3">Escolha o grupo demonstrativo que melhor representa o motivo principal.</p>
+
+        <div class="d-flex flex-column gap-2 mb-3">
+          {% for item in chief_complaints %}
+            <label class="mw-choice-card" for="cc_{{ item.code }}">
+              <input
+                id="cc_{{ item.code }}"
+                type="radio"
+                name="chief_complaint"
+                value="{{ item.code }}"
+                class="form-check-input"
+                {% if wizard_data['chief_complaint'] == item.code %}checked{% endif %}
+                required
+              >
+              <span>
+                <span class="d-block fw-semibold">{{ item.label }}</span>
+                <span class="d-block small mw-text-secondary">{{ item.description }}</span>
+              </span>
+            </label>
+          {% endfor %}
+        </div>
+
+        <div class="mb-0">
+          <label class="form-label" for="health_unit_id">Unidade sanitária de enquadramento (opcional)</label>
+          <select id="health_unit_id" name="health_unit_id" class="form-select">
+            <option value="">Sem unidade seleccionada</option>
+            {% for unit in health_units %}
+              <option value="{{ unit.id }}" {% if wizard_data['health_unit_id']|string == unit.id|string %}selected{% endif %}>
+                {{ unit.name }} ({{ unit.province }} / {{ unit.municipality }})
+              </option>
+            {% endfor %}
+          </select>
+          <div class="form-text">Permite encaminhar a triagem para revisão por profissionais verificados dessa unidade.</div>
+        </div>
+      </fieldset>
+
+      <div class="d-flex flex-wrap justify-content-end gap-2">
+        <button type="submit" name="nav_action" value="next" class="btn btn-primary">Continuar para Etapa 2</button>
+      </div>
+
+    {% elif step == 2 %}
+      <fieldset class="mw-fieldset">
+        <legend>Etapa 2 — Verificação Prioritária de Sinais de Perigo</legend>
+        {{ ui.alert("Se responder 'Sim' a algum sinal de perigo configurado, o questionário interrompe as etapas secundárias e apresenta imediatamente o encaminhamento prioritário.", "info") }}
+
+        <div class="d-flex flex-column gap-3">
+          {% for q in red_flag_questions %}
+            <div class="mw-card mw-card-muted">
+              <div class="fw-semibold mb-1">{{ q.label }}</div>
+              <p class="small mw-text-secondary mb-2">{{ q.help }}</p>
+              <div class="d-flex flex-wrap gap-3">
+                <label class="mw-choice-inline" for="rf_{{ q.code }}_sim">
+                  <input
+                    id="rf_{{ q.code }}_sim"
+                    type="radio"
+                    name="rf_{{ q.code }}"
+                    value="sim"
+                    class="form-check-input"
+                    {% if wizard_data['red_flags'].get(q.code) == 'sim' %}checked{% endif %}
+                    required
+                  >
+                  <span class="fw-semibold">Sim</span>
+                </label>
+                <label class="mw-choice-inline" for="rf_{{ q.code }}_nao">
+                  <input
+                    id="rf_{{ q.code }}_nao"
+                    type="radio"
+                    name="rf_{{ q.code }}"
+                    value="nao"
+                    class="form-check-input"
+                    {% if wizard_data['red_flags'].get(q.code) == 'nao' %}checked{% endif %}
+                    required
+                  >
+                  <span class="fw-semibold">Não</span>
+                </label>
+              </div>
+            </div>
+          {% endfor %}
+        </div>
+      </fieldset>
+
+      <div class="d-flex flex-wrap justify-content-between gap-2">
+        <button type="submit" name="nav_action" value="back" class="btn btn-outline-secondary" formnovalidate>Voltar à Etapa 1</button>
+        <button type="submit" name="nav_action" value="next" class="btn btn-primary">Continuar para Etapa 3</button>
+      </div>
+
+    {% elif step == 3 %}
+      <fieldset class="mw-fieldset">
+        <legend>Etapa 3 — Sintomas Associados, Duração e Intensidade</legend>
+
+        <div class="mb-3">
+          <div class="form-label">Seleccione os sintomas complementares (pelo menos 1)</div>
+          <div class="d-flex flex-column gap-2">
+            {% for sym in complementary_symptoms %}
+              <label class="mw-choice-card" for="sym_{{ sym.code }}">
+                <input
+                  id="sym_{{ sym.code }}"
+                  type="checkbox"
+                  name="selected_symptoms"
+                  value="{{ sym.code }}"
+                  class="form-check-input"
+                  {% if sym.code in wizard_data['selected_symptoms'] %}checked{% endif %}
+                >
+                <span class="fw-semibold">{{ sym.label }}</span>
+              </label>
+            {% endfor %}
+          </div>
+        </div>
+
+        <div class="mb-3">
+          <label class="form-label" for="duration_category">Há quanto tempo surgiram os sintomas?</label>
+          <select id="duration_category" name="duration_category" class="form-select" required>
+            <option value="">Seleccione a duração</option>
+            {% for opt in duration_options %}
+              <option value="{{ opt.code }}" {% if wizard_data['duration_category'] == opt.code %}selected{% endif %}>{{ opt.label }}</option>
+            {% endfor %}
+          </select>
+        </div>
+
+        <div class="mb-0">
+          <div class="form-label">Qual a intensidade actual?</div>
+          <div class="d-flex flex-wrap gap-2">
+            {% for opt in intensity_options %}
+              <label class="mw-choice-inline" for="int_{{ opt.code }}">
+                <input
+                  id="int_{{ opt.code }}"
+                  type="radio"
+                  name="intensity_level"
+                  value="{{ opt.code }}"
+                  class="form-check-input"
+                  {% if wizard_data['intensity_level'] == opt.code %}checked{% endif %}
+                  required
+                >
+                <span class="fw-semibold">{{ opt.label }}</span>
+              </label>
+            {% endfor %}
+          </div>
+        </div>
+      </fieldset>
+
+      <div class="d-flex flex-wrap justify-content-between gap-2">
+        <button type="submit" name="nav_action" value="back" class="btn btn-outline-secondary" formnovalidate>Voltar à Etapa 2</button>
+        <button type="submit" name="nav_action" value="next" class="btn btn-primary">Rever Respostas (Etapa 4)</button>
+      </div>
+
+    {% else %}
+      <fieldset class="mw-fieldset">
+        <legend>Etapa 4 — Revisão e Confirmação</legend>
+        <p class="mw-text-secondary mb-3">Confirme as suas respostas antes de submeter para avaliação determinística no servidor.</p>
+
+        <dl class="row mb-3">
+          <dt class="col-12 col-md-4">Queixa principal</dt>
+          <dd class="col-12 col-md-8">{{ chief_complaint_labels.get(wizard_data['chief_complaint'], wizard_data['chief_complaint']) }}</dd>
+
+          <dt class="col-12 col-md-4">Sinais de perigo</dt>
+          <dd class="col-12 col-md-8">
+            {% for q in red_flag_questions %}
+              <div>{{ q.label }}: <strong>{{ wizard_data['red_flags'].get(q.code, '-')|upper }}</strong></div>
+            {% endfor %}
+          </dd>
+
+          <dt class="col-12 col-md-4">Sintomas seleccionados</dt>
+          <dd class="col-12 col-md-8">
+            <ul class="mb-0 ps-3">
+              {% for sym in wizard_data['selected_symptoms'] %}
+                <li>{{ symptom_labels.get(sym, sym) }}</li>
+              {% endfor %}
+            </ul>
+          </dd>
+
+          <dt class="col-12 col-md-4">Duração</dt>
+          <dd class="col-12 col-md-8">{{ duration_labels.get(wizard_data['duration_category'], wizard_data['duration_category']) }}</dd>
+
+          <dt class="col-12 col-md-4">Intensidade</dt>
+          <dd class="col-12 col-md-8">{{ intensity_labels.get(wizard_data['intensity_level'], wizard_data['intensity_level']) }}</dd>
+        </dl>
+
+        {{ ui.alert(disclaimer_text, "warning") }}
+      </fieldset>
+
+      <div class="d-flex flex-wrap justify-content-between gap-2">
+        <button type="submit" name="nav_action" value="back" class="btn btn-outline-secondary" formnovalidate>Voltar à Etapa 3</button>
+        <button type="submit" name="nav_action" value="submit" class="btn btn-primary">Confirmar e Submeter Triagem</button>
+      </div>
+    {% endif %}
+  </form>
+</section>
+{% endblock %}

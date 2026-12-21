@@ -1,0 +1,50 @@
+{% extends "layouts/app.html" %}
+{% import "components/ui.html" as ui %}
+
+{% block title %}Fila de Triagens — {{ app_name }}{% endblock %}
+
+{% block content %}
+{{ ui.page_header(
+  "Fila de Triagens para Revisão",
+  "Sessões enquadradas na sua unidade sanitária, ordenadas por estado pendente e prioridade (URGENTE no topo).",
+  current_user.professional_profile.health_unit.name if current_user.professional_profile and current_user.professional_profile.health_unit else "Unidade Sanitária",
+  "secondary"
+) }}
+
+<section class="mw-card mb-4">
+  <form
+    method="get"
+    action="/professional/triages"
+    hx-get="/professional/triages"
+    hx-target="#professional-triages-results"
+    hx-swap="innerHTML"
+    hx-indicator="#triages-loading"
+    class="row g-3 align-items-end"
+  >
+    <div class="col-12 col-md-5">
+      <label class="form-label" for="status_filter">Estado de revisão</label>
+      <select id="status_filter" name="status_filter" class="form-select">
+        <option value="">Todas</option>
+        <option value="pending" {% if selected_status == 'pending' %}selected{% endif %}>Pendentes de revisão</option>
+      </select>
+    </div>
+    <div class="col-12 col-md-5">
+      <label class="form-label" for="priority">Prioridade automática</label>
+      <select id="priority" name="priority" class="form-select">
+        <option value="">Todas</option>
+        {% for p in priorities %}
+          <option value="{{ p }}" {% if selected_priority == p %}selected{% endif %}>{{ p }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="col-12 col-md-2 d-grid">
+      <button type="submit" class="btn btn-primary">Filtrar</button>
+    </div>
+  </form>
+  <div class="mt-2">{{ ui.loading_indicator("triages-loading", "A actualizar fila...") }}</div>
+</section>
+
+<section class="mw-card" id="professional-triages-results" data-mw-announce="Fila de triagens actualizada.">
+  {% include "triage/partials/professional_queue_table.html" %}
+</section>
+{% endblock %}
