@@ -1,60 +1,50 @@
-{% extends "base.html" %}
+{% extends "layouts/app.html" %}
+{% import "components/ui.html" as ui %}
 
 {% block title %}Trilha de Auditoria — {{ app_name }}{% endblock %}
 
 {% block content %}
-<section class="card">
-  <h1>Trilha de Auditoria (Somente Leitura)</h1>
-  {% if error %}
-    <div class="alert alert-error" role="alert">{{ error }}</div>
-  {% endif %}
+{{ ui.page_header("Trilha de Auditoria", "Registo imutável em modo somente leitura de eventos de segurança e governação.", "Somente Leitura", "secondary") }}
 
-  <form method="get" action="/admin/audit-logs">
-    <div class="form-group">
-      <label for="action">Acção</label>
-      <input id="action" name="action" type="text" value="{{ filters['action'] }}">
+{% if error %}
+  {{ ui.alert(error, "danger") }}
+{% endif %}
+
+<section class="mw-card mb-4">
+  <form
+    method="get"
+    action="/admin/audit-logs"
+    hx-get="/admin/audit-logs"
+    hx-target="#audit-logs-results"
+    hx-swap="innerHTML"
+    hx-indicator="#audit-loading"
+    class="row g-3 align-items-end"
+  >
+    <div class="col-12 col-md-4">
+      <label class="form-label" for="action">Acção</label>
+      <input id="action" name="action" type="text" class="form-control" value="{{ filters['action'] }}" placeholder="Ex.: LOGIN_SUCCESS">
     </div>
-    <div class="form-group">
-      <label for="entity_type">Entidade</label>
-      <input id="entity_type" name="entity_type" type="text" value="{{ filters['entity_type'] }}">
+    <div class="col-12 col-md-4">
+      <label class="form-label" for="entity_type">Entidade</label>
+      <input id="entity_type" name="entity_type" type="text" class="form-control" value="{{ filters['entity_type'] }}" placeholder="Ex.: User">
     </div>
-    <div class="form-group">
-      <label for="outcome">Resultado</label>
-      <select id="outcome" name="outcome">
+    <div class="col-12 col-md-2">
+      <label class="form-label" for="outcome">Resultado</label>
+      <select id="outcome" name="outcome" class="form-select">
         <option value="">Todos</option>
         {% for o in outcomes %}
           <option value="{{ o }}" {% if filters['outcome'] == o %}selected{% endif %}>{{ o }}</option>
         {% endfor %}
       </select>
     </div>
-    <button type="submit" class="btn">Filtrar registos</button>
+    <div class="col-12 col-md-2 d-grid">
+      <button type="submit" class="btn btn-primary">Filtrar</button>
+    </div>
   </form>
+  <div class="mt-2">{{ ui.loading_indicator("audit-loading", "A filtrar registos...") }}</div>
+</section>
 
-  <div class="table-wrap">
-    <table>
-      <thead>
-        <tr>
-          <th scope="col">Data (UTC)</th>
-          <th scope="col">Utilizador</th>
-          <th scope="col">Acção</th>
-          <th scope="col">Entidade</th>
-          <th scope="col">Resultado</th>
-        </tr>
-      </thead>
-      <tbody>
-        {% for log in logs %}
-          <tr>
-            <td>{{ log.created_at }}</td>
-            <td>{{ log.actor_user_id or '-' }} ({{ log.actor_role or '-' }})</td>
-            <td>{{ log.action }}</td>
-            <td>{{ log.entity_type }}:{{ log.entity_id or '-' }}</td>
-            <td>{{ log.outcome }}</td>
-          </tr>
-        {% else %}
-          <tr><td colspan="5">Sem registos encontrados.</td></tr>
-        {% endfor %}
-      </tbody>
-    </table>
-  </div>
+<section class="mw-card" id="audit-logs-results" data-mw-announce="Registos de auditoria actualizados.">
+  {% include "admin/partials/audit_table.html" %}
 </section>
 {% endblock %}

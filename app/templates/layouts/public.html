@@ -1,0 +1,56 @@
+{% extends "layouts/base.html" %}
+{% import "components/ui.html" as ui %}
+
+{% block shell %}
+<div class="d-flex flex-column min-vh-100">
+  <header class="mw-public-header mw-dark-surface">
+    <div class="container mw-public-header-inner">
+      <div class="d-flex align-items-center gap-2 flex-wrap">
+        <a href="/" class="mw-brand">
+          <img src="/static/img/mwenyu-icon.svg" alt="" class="mw-brand-mark" width="30" height="30">
+          <span>{{ app_name }}</span>
+        </a>
+        {% if demo_academic_mode %}
+          <span class="mw-proto-pill">Protótipo Académico</span>
+        {% endif %}
+      </div>
+
+      <nav class="mw-public-nav" aria-label="Navegação principal">
+        {% if current_user %}
+          {% if current_user.role == "PATIENT" %}
+            <a href="/patient/dashboard">Painel</a>
+          {% elif current_user.role == "PROFESSIONAL" and current_user.professional_profile and current_user.professional_profile.is_verified %}
+            <a href="/professional/dashboard">Painel</a>
+          {% elif current_user.role == "ADMIN" %}
+            <a href="/admin/dashboard">Administração</a>
+          {% endif %}
+          <a href="/profile">Perfil</a>
+          <form method="post" action="/auth/logout" class="mw-inline-form">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+            <button type="submit" class="btn btn-outline-light btn-sm">Terminar sessão</button>
+          </form>
+        {% else %}
+          <a href="/offline">Modo Offline</a>
+          <a href="/auth/login">Entrar</a>
+          <a href="/auth/register" class="btn btn-outline-light btn-sm">Criar conta</a>
+        {% endif %}
+      </nav>
+    </div>
+  </header>
+
+  <main id="conteudo-principal" tabindex="-1" class="container mw-public-main flex-grow-1">
+    <div id="mw-htmx-error-box" class="mw-alert mw-alert-danger" role="alert" hidden></div>
+    {% block content %}{% endblock %}
+  </main>
+
+  <footer class="mw-footer">
+    <div class="container d-flex flex-wrap justify-content-between align-items-center gap-2">
+      <span><strong>{{ app_name }}</strong> v{{ app_version }} — Plataforma de apoio inicial à saúde digital.</span>
+      <span class="d-flex gap-3">
+        <a href="/offline">Estado Offline</a>
+        <a href="/api/v1/health">Estado da API</a>
+      </span>
+    </div>
+  </footer>
+</div>
+{% endblock %}

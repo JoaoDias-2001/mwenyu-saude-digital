@@ -1,0 +1,98 @@
+{% import "components/ui.html" as ui %}
+
+{% if notice %}
+  {{ ui.alert(notice, "success") }}
+{% endif %}
+{% if error %}
+  {{ ui.alert(error, "danger") }}
+{% endif %}
+
+<section class="mw-card mb-4">
+  <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+    <h2 class="h3 mb-0">Finalidades Activas</h2>
+    {{ ui.loading_indicator("consents-loading", "A guardar decisão...") }}
+  </div>
+
+  <div class="table-responsive">
+    <table class="table mw-table">
+      <thead>
+        <tr>
+          <th scope="col">Finalidade</th>
+          <th scope="col">Estado actual</th>
+          <th scope="col">Acção</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for ctype in consent_types %}
+          <tr>
+            <td>
+              <div class="fw-semibold">{{ consent_labels[ctype] }}</div>
+              <div class="small mw-text-secondary">{{ ctype }}</div>
+            </td>
+            <td>
+              {% if current_states[ctype] %}
+                {{ ui.badge("Concedido", "success", "check") }}
+              {% else %}
+                {{ ui.badge("Não concedido", "offline", "info") }}
+              {% endif %}
+            </td>
+            <td>
+              <form
+                method="post"
+                action="/profile/consents"
+                hx-post="/profile/consents"
+                hx-target="#consents-container"
+                hx-swap="innerHTML"
+                hx-indicator="#consents-loading"
+                class="mw-inline-form"
+              >
+                <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                <input type="hidden" name="consent_type" value="{{ ctype }}">
+                <input type="hidden" name="granted" value="{% if current_states[ctype] %}false{% else %}true{% endif %}">
+                <button type="submit" class="btn {% if current_states[ctype] %}btn-outline-secondary{% else %}btn-primary{% endif %} btn-sm">
+                  {% if current_states[ctype] %}Revogar{% else %}Conceder{% endif %}
+                </button>
+              </form>
+            </td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section class="mw-card">
+  <h2 class="h3 mb-3">Histórico Imutável de Consentimentos</h2>
+  {% if history %}
+    <div class="table-responsive">
+      <table class="table mw-table">
+        <thead>
+          <tr>
+            <th scope="col">Data (UTC)</th>
+            <th scope="col">Tipo</th>
+            <th scope="col">Decisão</th>
+            <th scope="col">Versão</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for item in history %}
+            <tr>
+              <td>{{ item.recorded_at }}</td>
+              <td>{{ item.consent_type }}</td>
+              <td>
+                {% if item.granted %}
+                  {{ ui.badge("Concedido", "success", "check") }}
+                {% else %}
+                  {{ ui.badge("Revogado", "warning", "warning") }}
+                {% endif %}
+              </td>
+              <td>{{ item.policy_version }}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    {{ ui.empty_state("Sem registos", "Ainda não existem decisões de consentimento registadas.") }}
+  {% endif %}
+</section>

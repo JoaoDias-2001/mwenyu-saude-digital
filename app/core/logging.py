@@ -12,5 +12,4 @@ def configure_logging(debug: bool = False) -> None:
         stream=sys.stdout,
         force=True,
     )
-    
-logging.getLogger("python_multipart").setLevel(logging.WARNING)
+    logging.getLogger("python_multipart").setLevel(logging.WARNING)

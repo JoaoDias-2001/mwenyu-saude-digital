@@ -11,6 +11,7 @@ from app.models.session import UserSession
 from app.models.user import USER_ROLES
 from app.routers.templates import (
     extract_validation_error,
+    is_htmx_request,
     parse_checkbox,
     parse_optional_int,
     render_template,
@@ -81,9 +82,12 @@ def admin_users_page(
         search=search,
     )
     notice = "Estado da conta actualizado com sucesso." if updated else None
+    template_name = (
+        "admin/partials/users_table.html" if is_htmx_request(request) else "admin/users.html"
+    )
     return render_template(
         request,
-        "admin/users.html",
+        template_name,
         {
             "users": users,
             "roles": USER_ROLES,
@@ -347,9 +351,14 @@ def admin_audit_logs_page(
         logs = []
         error = extract_validation_error(exc)
 
+    template_name = (
+        "admin/partials/audit_table.html"
+        if is_htmx_request(request)
+        else "admin/audit_logs.html"
+    )
     return render_template(
         request,
-        "admin/audit_logs.html",
+        template_name,
         {
             "logs": logs,
             "outcomes": AUDIT_OUTCOMES,

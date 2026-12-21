@@ -1,47 +1,62 @@
-{% extends "base.html" %}
+{% extends "layouts/app.html" %}
+{% import "components/ui.html" as ui %}
 
 {% block title %}Verificação de Profissionais — {{ app_name }}{% endblock %}
 
 {% block content %}
-<section class="card">
-  <h1>Verificação de Profissionais de Saúde</h1>
-  {% if notice %}
-    <div class="alert alert-success" role="status">{{ notice }}</div>
-  {% endif %}
+{{ ui.page_header("Verificação de Profissionais de Saúde", "Aprove ou revogue o acesso clínico após validação da cédula e unidade sanitária.") }}
 
-  <div class="table-wrap">
-    <table>
-      <thead>
-        <tr>
-          <th scope="col">Profissional</th>
-          <th scope="col">Cédula</th>
-          <th scope="col">Especialidade</th>
-          <th scope="col">Unidade Sanitária</th>
-          <th scope="col">Estado</th>
-          <th scope="col">Acção</th>
-        </tr>
-      </thead>
-      <tbody>
-        {% for p in professionals %}
+{% if notice %}
+  {{ ui.alert(notice, "success") }}
+{% endif %}
+
+<section class="mw-card">
+  {% if professionals %}
+    <div class="table-responsive">
+      <table class="table mw-table">
+        <thead>
           <tr>
-            <td>{{ p.user.full_name }} ({{ p.user.phone }})</td>
-            <td>{{ p.license_number }}</td>
-            <td>{{ p.specialty }}</td>
-            <td>{{ p.health_unit.name }}</td>
-            <td>{% if p.is_verified %}Verificado{% else %}Pendente{% endif %}</td>
-            <td>
-              <form method="post" action="/admin/professionals/{{ p.id }}/verify" class="inline-form">
-                <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
-                <input type="hidden" name="is_verified" value="{% if p.is_verified %}false{% else %}true{% endif %}">
-                <button type="submit" class="btn">{% if p.is_verified %}Revogar{% else %}Aprovar{% endif %}</button>
-              </form>
-            </td>
+            <th scope="col">Profissional</th>
+            <th scope="col">Cédula</th>
+            <th scope="col">Especialidade</th>
+            <th scope="col">Unidade Sanitária</th>
+            <th scope="col">Estado</th>
+            <th scope="col">Acção</th>
           </tr>
-        {% else %}
-          <tr><td colspan="6">Nenhum profissional registado.</td></tr>
-        {% endfor %}
-      </tbody>
-    </table>
-  </div>
+        </thead>
+        <tbody>
+          {% for p in professionals %}
+            <tr>
+              <td>
+                <div class="fw-semibold">{{ p.user.full_name }}</div>
+                <div class="small mw-text-secondary">{{ p.user.phone }}</div>
+              </td>
+              <td>{{ p.license_number }}</td>
+              <td>{{ p.specialty }}</td>
+              <td>{{ p.health_unit.name }}</td>
+              <td>
+                {% if p.is_verified %}
+                  {{ ui.badge("Verificado", "success", "check") }}
+                {% else %}
+                  {{ ui.badge("Pendente", "warning", "clock") }}
+                {% endif %}
+              </td>
+              <td>
+                <form method="post" action="/admin/professionals/{{ p.id }}/verify" class="mw-inline-form">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                  <input type="hidden" name="is_verified" value="{% if p.is_verified %}false{% else %}true{% endif %}">
+                  <button type="submit" class="btn {% if p.is_verified %}btn-outline-secondary{% else %}btn-primary{% endif %} btn-sm">
+                    {% if p.is_verified %}Revogar{% else %}Aprovar{% endif %}
+                  </button>
+                </form>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    {{ ui.empty_state("Nenhum profissional registado", "Quando um profissional solicitar registo, aparecerá nesta lista para validação.") }}
+  {% endif %}
 </section>
 {% endblock %}

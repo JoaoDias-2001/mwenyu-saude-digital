@@ -1,0 +1,55 @@
+{% import "components/ui.html" as ui %}
+
+<div class="d-flex justify-content-between align-items-center mb-2">
+  <h2 class="h3 mb-0">Contas Encontradas</h2>
+  <span class="mw-text-secondary small" role="status">{{ users|length }} registo(s)</span>
+</div>
+
+{% if users %}
+  <div class="table-responsive">
+    <table class="table mw-table">
+      <thead>
+        <tr>
+          <th scope="col">ID</th>
+          <th scope="col">Nome</th>
+          <th scope="col">Telefone</th>
+          <th scope="col">Perfil</th>
+          <th scope="col">Estado</th>
+          <th scope="col">Acção</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for u in users %}
+          <tr>
+            <td>{{ u.id }}</td>
+            <td class="fw-semibold">{{ u.full_name }}</td>
+            <td>{{ u.phone }}</td>
+            <td>{{ ui.badge(u.role, "secondary") }}</td>
+            <td>
+              {% if u.is_active %}
+                {{ ui.badge("Activo", "success", "check") }}
+              {% else %}
+                {{ ui.badge("Suspenso", "danger", "danger") }}
+              {% endif %}
+            </td>
+            <td>
+              {% if u.id != current_user.id %}
+                <form method="post" action="/admin/users/{{ u.id }}/status" class="mw-inline-form">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                  <input type="hidden" name="is_active" value="{% if u.is_active %}false{% else %}true{% endif %}">
+                  <button type="submit" class="btn {% if u.is_active %}btn-outline-secondary{% else %}btn-primary{% endif %} btn-sm">
+                    {% if u.is_active %}Suspender{% else %}Activar{% endif %}
+                  </button>
+                </form>
+              {% else %}
+                <span class="mw-text-secondary small">Conta actual</span>
+              {% endif %}
+            </td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+{% else %}
+  {{ ui.empty_state("Nenhum utilizador encontrado", "Ajuste os filtros de pesquisa e tente novamente.") }}
+{% endif %}

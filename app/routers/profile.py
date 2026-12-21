@@ -14,6 +14,7 @@ from app.models.consent import CONSENT_TYPES
 from app.models.session import UserSession
 from app.routers.templates import (
     extract_validation_error,
+    is_htmx_request,
     parse_checkbox,
     parse_optional_int,
     render_template,
@@ -206,6 +207,7 @@ def consents_submit(
     db: Session = Depends(get_db),
     session: UserSession = Depends(require_csrf_web),
 ):
+    htmx = is_htmx_request(request)
     try:
         payload = ConsentUpdateInput(
             consent_type=consent_type,
@@ -223,9 +225,12 @@ def consents_submit(
         )
         history = ConsentService.list_history(db, session.user_id)
         states = ConsentService.get_current_states(db, session.user_id)
+        template_name = (
+            "profile/partials/consents_content.html" if htmx else "profile/consents.html"
+        )
         return render_template(
             request,
-            "profile/consents.html",
+            template_name,
             {
                 "consent_types": CONSENT_TYPES,
                 "consent_labels": CONSENT_LABELS,
@@ -235,6 +240,22 @@ def consents_submit(
             },
             session=session,
             status_code=status.HTTP_400_BAD_REQUEST,
+        )
+
+    if htmx:
+        history = ConsentService.list_history(db, session.user_id)
+        states = ConsentService.get_current_states(db, session.user_id)
+        return render_template(
+            request,
+            "profile/partials/consents_content.html",
+            {
+                "consent_types": CONSENT_TYPES,
+                "consent_labels": CONSENT_LABELS,
+                "current_states": states,
+                "history": history,
+                "notice": "Decisão de consentimento registada com sucesso.",
+            },
+            session=session,
         )
 
     return RedirectResponse(url="/profile/consents?saved=1", status_code=status.HTTP_303_SEE_OTHER)

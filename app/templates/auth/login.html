@@ -1,27 +1,68 @@
-{% extends "base.html" %}
+{% extends "layouts/public.html" %}
+{% import "components/ui.html" as ui %}
 
 {% block title %}Iniciar sessão — {{ app_name }}{% endblock %}
 
 {% block content %}
-<section class="card">
-  <h1>Iniciar sessão</h1>
-  {% if notice %}
-    <div class="alert alert-success" role="status">{{ notice }}</div>
-  {% endif %}
-  {% if error %}
-    <div class="alert alert-error" role="alert">{{ error }}</div>
-  {% endif %}
-  <form method="post" action="/auth/login">
-    <div class="form-group">
-      <label for="identifier">Telefone (+244...) ou Email</label>
-      <input id="identifier" name="identifier" type="text" required value="{{ identifier }}">
-    </div>
-    <div class="form-group">
-      <label for="password">Palavra-passe</label>
-      <input id="password" name="password" type="password" required autocomplete="current-password">
-    </div>
-    <button type="submit" class="btn">Entrar</button>
-  </form>
-  <p class="muted">Ainda não tem conta? <a href="/auth/register">Criar conta de Paciente</a> ou <a href="/auth/register/professional">Registo de Profissional</a>.</p>
-</section>
+<div class="mw-auth-container">
+  <section class="mw-card">
+    {{ ui.page_header("Iniciar sessão", "Introduza o seu telefone angolano ou email para aceder à sua conta.") }}
+
+    {% if notice %}
+      {{ ui.alert(notice, "success") }}
+    {% endif %}
+    {% if error %}
+      {{ ui.alert(error, "danger", "login-error") }}
+    {% endif %}
+
+    <form method="post" action="/auth/login" novalidate>
+      <div class="mb-3">
+        <label class="form-label" for="identifier">Telefone (+244...) ou Email</label>
+        <input
+          id="identifier"
+          name="identifier"
+          type="text"
+          class="form-control"
+          required
+          autocomplete="username"
+          value="{{ identifier }}"
+          {% if error %}aria-invalid="true" aria-describedby="login-error"{% endif %}
+        >
+      </div>
+
+      <div class="mb-4">
+        <label class="form-label" for="password">Palavra-passe</label>
+        <div class="mw-pw-wrap">
+          <input
+            id="password"
+            name="password"
+            type="password"
+            class="form-control"
+            required
+            autocomplete="current-password"
+            {% if error %}aria-invalid="true" aria-describedby="login-error"{% endif %}
+          >
+          <button
+            type="button"
+            class="btn btn-outline-secondary"
+            data-toggle-password="password"
+            aria-pressed="false"
+            aria-label="Mostrar ou ocultar palavra-passe"
+          >Mostrar</button>
+        </div>
+      </div>
+
+      <div class="d-grid">
+        <button type="submit" class="btn btn-primary">Entrar</button>
+      </div>
+    </form>
+
+    <hr class="my-4">
+    <p class="mw-text-secondary mb-0">
+      Ainda não tem conta?
+      <a href="/auth/register">Criar conta de Paciente</a> ou
+      <a href="/auth/register/professional">Registo de Profissional</a>.
+    </p>
+  </section>
+</div>
 {% endblock %}

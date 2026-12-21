@@ -1,8 +1,10 @@
 from contextlib import asynccontextmanager
 import logging
 from pathlib import Path
-from fastapi import FastAPI, Request, Response
+from fastapi import FastAPI, HTTPException, Request, Response
+from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
+from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from app.api.v1.auth import router as auth_api_router
 from app.api.v1.health import router as health_router
@@ -11,6 +13,7 @@ from app.core.logging import configure_logging
 from app.routers.admin import router as admin_router
 from app.routers.auth import router as auth_router
 from app.routers.profile import router as profile_router
+from app.routers.templates import render_template
 from app.routers.web import router as web_router
 
 logger = logging.getLogger("mwenyu.main")
@@ -36,6 +39,29 @@ NO_STORE_PREFIXES = (
     "/professional",
     "/admin",
 )
+
+FRIENDLY_ERROR_MESSAGES = {
+    403: (
+        "Acesso não autorizado",
+        "Não tem permissão para aceder a esta área da plataforma.",
+        "Volte ao seu painel ou inicie sessão com uma conta autorizada.",
+    ),
+    404: (
+        "Página não encontrada",
+        "O endereço que procurou não existe ou foi movido.",
+        "Utilize a navegação principal ou regresse à página inicial.",
+    ),
+    405: (
+        "Acção não permitida",
+        "O método utilizado não é suportado neste endereço.",
+        "Regresse à página anterior e utilize os botões disponíveis.",
+    ),
+    500: (
+        "Erro temporário do serviço",
+        "Ocorreu uma falha inesperada ao processar o seu pedido.",
+        "Aguarde alguns instantes e tente novamente.",
+    ),
+}
 
 
 @asynccontextmanager
@@ -75,6 +101,40 @@ def create_app() -> FastAPI:
         if request.url.path.startswith(NO_STORE_PREFIXES):
             response.headers.setdefault("Cache-Control", "no-store, private")
         return response
+
+    @application.exception_handler(StarletteHTTPException)
+    @application.exception_handler(HTTPException)
+    async def http_exception_handler(request: Request, exc: StarletteHTTPException) -> Response:
+        # Preserva redireccionamentos (303) e respostas JSON da API (/api/*)
+        if exc.status_code in {301, 302, 303, 307, 308}:
+            return Response(status_code=exc.status_code, headers=dict(exc.headers or {}))
+        if request.url.path.startswith("/api/"):
+            return JSONResponse(
+                status_code=exc.status_code,
+                content={"detail": exc.detail},
+                headers=dict(exc.headers or {}),
+            )
+
+        title, description, next_step = FRIENDLY_ERROR_MESSAGES.get(
+            exc.status_code,
+            (
+                "Não foi possível concluir o pedido",
+                str(exc.detail) if exc.detail else "Verifique os dados e tente novamente.",
+                "Regresse à página inicial ou tente novamente.",
+            ),
+        )
+        detail_text = str(exc.detail) if isinstance(exc.detail, str) and exc.status_code == 403 else description
+        return render_template(
+            request,
+            "errors/error.html",
+            {
+                "status_code": exc.status_code,
+                "error_title": title,
+                "error_description": detail_text,
+                "error_next_step": next_step,
+            },
+            status_code=exc.status_code,
+        )
 
     if STATIC_DIR.exists():
         application.mount("/static", StaticFiles(directory=str(STATIC_DIR)), name="static")

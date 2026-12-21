@@ -1,0 +1,106 @@
+{% extends "layouts/base.html" %}
+{% import "components/ui.html" as ui %}
+
+{% block shell %}
+<div class="mw-app-shell">
+  {# Barra Lateral Esquerda — Desktop (>= 992px) #}
+  <aside class="mw-sidebar mw-dark-surface" aria-label="Menu lateral">
+    <div class="mw-sidebar-brand">
+      <a href="/" class="mw-brand">
+        <img src="/static/img/mwenyu-icon.svg" alt="" class="mw-brand-mark" width="30" height="30">
+        <span>{{ app_name }}</span>
+      </a>
+      {% if demo_academic_mode %}
+        <div class="mt-2">
+          <span class="mw-proto-pill">Protótipo Académico</span>
+        </div>
+      {% endif %}
+    </div>
+
+    <nav aria-label="Navegação do perfil">
+      <ul class="mw-sidebar-nav">
+        {% for item in nav_items %}
+          <li>
+            <a
+              href="{{ item.href }}"
+              class="mw-sidebar-link {% if current_path == item.href %}is-active{% endif %}"
+              {% if current_path == item.href %}aria-current="page"{% endif %}
+            >
+              {{ ui.icon(item.icon) }}
+              <span>{{ item.label }}</span>
+            </a>
+          </li>
+        {% endfor %}
+      </ul>
+    </nav>
+
+    <div class="mw-sidebar-footer">
+      <div class="fw-semibold">{{ current_user.full_name }}</div>
+      <div class="small opacity-75">{{ current_role_label }}</div>
+    </div>
+  </aside>
+
+  {# Coluna de Conteúdo Principal #}
+  <div class="mw-app-content-col">
+    <header class="mw-topbar">
+      <a href="/" class="mw-brand mw-topbar-brand-mobile">
+        <img src="/static/img/mwenyu-icon.svg" alt="" class="mw-brand-mark" width="28" height="28">
+        <span>MWENYU</span>
+      </a>
+
+      <div class="mw-topbar-actions">
+        <span id="mw-net-badge" class="mw-badge mw-badge-success">Online</span>
+        <span class="mw-user-chip mw-topbar-mobile-only-light">
+          <span>{{ current_user.full_name }}</span>
+          <span class="mw-badge mw-badge-secondary">{{ current_role_label }}</span>
+        </span>
+        <form method="post" action="/auth/logout" class="mw-inline-form">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+          <button type="submit" class="btn btn-outline-secondary btn-sm">Terminar sessão</button>
+        </form>
+      </div>
+    </header>
+
+    {# Navegação Adaptativa — Tablet (768px a 991px) #}
+    <nav class="mw-tablet-nav" aria-label="Navegação principal tablet">
+      <ul class="mw-tablet-nav-list">
+        {% for item in nav_items %}
+          <li>
+            <a
+              href="{{ item.href }}"
+              class="mw-tablet-nav-link {% if current_path == item.href %}is-active{% endif %}"
+              {% if current_path == item.href %}aria-current="page"{% endif %}
+            >
+              {{ ui.icon(item.icon) }}
+              <span>{{ item.label }}</span>
+            </a>
+          </li>
+        {% endfor %}
+      </ul>
+    </nav>
+
+    <main id="conteudo-principal" tabindex="-1" class="mw-app-main">
+      <div id="mw-htmx-error-box" class="mw-alert mw-alert-danger" role="alert" hidden></div>
+      {% block content %}{% endblock %}
+    </main>
+
+    {# Navegação Inferior Fixa — Mobile (< 768px, máx. 4-5 destinos) #}
+    <nav class="mw-bottom-nav" aria-label="Navegação rápida móvel">
+      <ul class="mw-bottom-nav-list">
+        {% for item in nav_items %}
+          <li>
+            <a
+              href="{{ item.href }}"
+              class="mw-bottom-nav-link {% if current_path == item.href %}is-active{% endif %}"
+              {% if current_path == item.href %}aria-current="page"{% endif %}
+            >
+              {{ ui.icon(item.icon) }}
+              <span>{{ item.short }}</span>
+            </a>
+          </li>
+        {% endfor %}
+      </ul>
+    </nav>
+  </div>
+</div>
+{% endblock %}

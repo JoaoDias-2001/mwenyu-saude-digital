@@ -1,96 +1,116 @@
-{% extends "base.html" %}
+{% extends "layouts/app.html" %}
+{% import "components/ui.html" as ui %}
 
 {% block title %}Meu Perfil — {{ app_name }}{% endblock %}
 
 {% block content %}
-<section class="card">
-  <h1>Meu Perfil</h1>
-  {% if pending_verification or (current_user.role == "PROFESSIONAL" and current_user.professional_profile and not current_user.professional_profile.is_verified) %}
-    <div class="alert alert-warning" role="status">
-      A sua conta profissional encontra-se pendente de verificação pela administração. O acesso ao painel clínico será libertado após aprovação.
-    </div>
-  {% endif %}
-  {% if notice %}
-    <div class="alert alert-success" role="status">{{ notice }}</div>
-  {% endif %}
-  {% if error %}
-    <div class="alert alert-error" role="alert">{{ error }}</div>
-  {% endif %}
+{{ ui.page_header("Meu Perfil", "Consulte e actualize os seus dados pessoais e credenciais de acesso.", current_role_label, "secondary") }}
 
-  <p class="muted">Perfil: <strong>{{ current_user.role }}</strong> | Telefone: <strong>{{ current_user.phone }}</strong>
-    {% if current_user.patient_profile %}
-      | Código de Paciente: <strong>{{ current_user.patient_profile.patient_code }}</strong>
-    {% endif %}
-  </p>
+{% if pending_verification or (current_user.role == "PROFESSIONAL" and current_user.professional_profile and not current_user.professional_profile.is_verified) %}
+  {{ ui.alert("A sua conta profissional encontra-se pendente de verificação pela administração. O acesso ao painel clínico será libertado após aprovação.", "warning") }}
+{% endif %}
 
-  <form method="post" action="/profile">
-    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
-    <div class="form-group">
-      <label for="full_name">Nome completo</label>
-      <input id="full_name" name="full_name" type="text" required value="{{ current_user.full_name }}">
-    </div>
-    <div class="form-group">
-      <label for="email">Email (opcional)</label>
-      <input id="email" name="email" type="email" value="{{ current_user.email or '' }}">
-    </div>
+{% if notice %}
+  {{ ui.alert(notice, "success") }}
+{% endif %}
+{% if error %}
+  {{ ui.alert(error, "danger", "profile-error") }}
+{% endif %}
 
-    {% if current_user.patient_profile %}
-      <div class="form-group">
-        <label for="province">Província</label>
-        <input id="province" name="province" type="text" value="{{ current_user.patient_profile.province }}">
+<div class="row g-3">
+  <div class="col-12 col-lg-7">
+    <section class="mw-card">
+      <h2 class="h3 mb-3">Dados Pessoais</h2>
+      <div class="d-flex flex-wrap gap-2 mb-3">
+        {{ ui.badge("Telefone: " ~ current_user.phone, "primary") }}
+        {% if current_user.patient_profile %}
+          {{ ui.badge("Código: " ~ current_user.patient_profile.patient_code, "secondary") }}
+        {% elif current_user.professional_profile %}
+          {{ ui.badge("Cédula: " ~ current_user.professional_profile.license_number, "secondary") }}
+          {% if current_user.professional_profile.is_verified %}
+            {{ ui.badge("Conta Verificada", "success", "check") }}
+          {% else %}
+            {{ ui.badge("Pendente de Verificação", "warning", "clock") }}
+          {% endif %}
+        {% endif %}
       </div>
-      <div class="form-group">
-        <label for="municipality">Município</label>
-        <input id="municipality" name="municipality" type="text" value="{{ current_user.patient_profile.municipality }}">
-      </div>
-      <div class="form-group">
-        <label for="commune">Comuna</label>
-        <input id="commune" name="commune" type="text" value="{{ current_user.patient_profile.commune or '' }}">
-      </div>
-      <div class="form-group">
-        <label for="default_health_unit_id">Unidade sanitária de referência</label>
-        <select id="default_health_unit_id" name="default_health_unit_id">
-          <option value="">Sem unidade seleccionada</option>
-          {% for unit in health_units %}
-            <option value="{{ unit.id }}" {% if current_user.patient_profile.default_health_unit_id == unit.id %}selected{% endif %}>{{ unit.name }} ({{ unit.province }})</option>
-          {% endfor %}
-        </select>
-      </div>
-      <div class="form-group">
-        <label for="emergency_contact_name">Contacto de emergência (nome)</label>
-        <input id="emergency_contact_name" name="emergency_contact_name" type="text" value="{{ current_user.patient_profile.emergency_contact_name or '' }}">
-      </div>
-      <div class="form-group">
-        <label for="emergency_contact_phone">Contacto de emergência (telefone)</label>
-        <input id="emergency_contact_phone" name="emergency_contact_phone" type="tel" value="{{ current_user.patient_profile.emergency_contact_phone or '' }}">
-      </div>
-    {% elif current_user.professional_profile %}
-      <div class="form-group">
-        <label for="specialty">Especialidade</label>
-        <input id="specialty" name="specialty" type="text" value="{{ current_user.professional_profile.specialty }}">
-      </div>
-    {% endif %}
 
-    <button type="submit" class="btn">Guardar alterações</button>
-  </form>
-</section>
+      <form method="post" action="/profile">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        <div class="mb-3">
+          <label class="form-label" for="full_name">Nome completo</label>
+          <input id="full_name" name="full_name" type="text" class="form-control" required value="{{ current_user.full_name }}" {% if error %}aria-describedby="profile-error"{% endif %}>
+        </div>
+        <div class="mb-3">
+          <label class="form-label" for="email">Email (opcional)</label>
+          <input id="email" name="email" type="email" class="form-control" value="{{ current_user.email or '' }}">
+        </div>
 
-<section class="card">
-  <h2>Alterar palavra-passe</h2>
-  {% if password_error %}
-    <div class="alert alert-error" role="alert">{{ password_error }}</div>
-  {% endif %}
-  <form method="post" action="/profile/password">
-    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
-    <div class="form-group">
-      <label for="current_password">Palavra-passe actual</label>
-      <input id="current_password" name="current_password" type="password" required>
-    </div>
-    <div class="form-group">
-      <label for="new_password">Nova palavra-passe</label>
-      <input id="new_password" name="new_password" type="password" required>
-    </div>
-    <button type="submit" class="btn btn-secondary">Actualizar palavra-passe</button>
-  </form>
-</section>
+        {% if current_user.patient_profile %}
+          <div class="mb-3">
+            <label class="form-label" for="province">Província</label>
+            <input id="province" name="province" type="text" class="form-control" value="{{ current_user.patient_profile.province }}">
+          </div>
+          <div class="mb-3">
+            <label class="form-label" for="municipality">Município</label>
+            <input id="municipality" name="municipality" type="text" class="form-control" value="{{ current_user.patient_profile.municipality }}">
+          </div>
+          <div class="mb-3">
+            <label class="form-label" for="commune">Comuna</label>
+            <input id="commune" name="commune" type="text" class="form-control" value="{{ current_user.patient_profile.commune or '' }}">
+          </div>
+          <div class="mb-3">
+            <label class="form-label" for="default_health_unit_id">Unidade sanitária de referência</label>
+            <select id="default_health_unit_id" name="default_health_unit_id" class="form-select">
+              <option value="">Sem unidade seleccionada</option>
+              {% for unit in health_units %}
+                <option value="{{ unit.id }}" {% if current_user.patient_profile.default_health_unit_id == unit.id %}selected{% endif %}>{{ unit.name }} ({{ unit.province }})</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="mb-3">
+            <label class="form-label" for="emergency_contact_name">Contacto de emergência (nome)</label>
+            <input id="emergency_contact_name" name="emergency_contact_name" type="text" class="form-control" value="{{ current_user.patient_profile.emergency_contact_name or '' }}">
+          </div>
+          <div class="mb-4">
+            <label class="form-label" for="emergency_contact_phone">Contacto de emergência (telefone)</label>
+            <input id="emergency_contact_phone" name="emergency_contact_phone" type="tel" class="form-control" value="{{ current_user.patient_profile.emergency_contact_phone or '' }}">
+          </div>
+        {% elif current_user.professional_profile %}
+          <div class="mb-4">
+            <label class="form-label" for="specialty">Especialidade</label>
+            <input id="specialty" name="specialty" type="text" class="form-control" value="{{ current_user.professional_profile.specialty }}">
+          </div>
+        {% endif %}
+
+        <button type="submit" class="btn btn-primary">Guardar alterações</button>
+      </form>
+    </section>
+  </div>
+
+  <div class="col-12 col-lg-5">
+    <section class="mw-card">
+      <h2 class="h3 mb-3">Alterar palavra-passe</h2>
+      {% if password_error %}
+        {{ ui.alert(password_error, "danger", "password-error") }}
+      {% endif %}
+      <form method="post" action="/profile/password">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        <div class="mb-3">
+          <label class="form-label" for="current_password">Palavra-passe actual</label>
+          <input id="current_password" name="current_password" type="password" class="form-control" required autocomplete="current-password" {% if password_error %}aria-invalid="true" aria-describedby="password-error"{% endif %}>
+        </div>
+        <div class="mb-4">
+          <label class="form-label" for="new_password">Nova palavra-passe</label>
+          <div class="mw-pw-wrap">
+            <input id="new_password" name="new_password" type="password" class="form-control" required autocomplete="new-password">
+            <button type="button" class="btn btn-outline-secondary" data-toggle-password="new_password" aria-pressed="false">Mostrar</button>
+          </div>
+          <div class="form-text">Ao alterar a palavra-passe, outras sessões activas serão encerradas.</div>
+        </div>
+        <button type="submit" class="btn btn-secondary">Actualizar palavra-passe</button>
+      </form>
+    </section>
+  </div>
+</div>
 {% endblock %}

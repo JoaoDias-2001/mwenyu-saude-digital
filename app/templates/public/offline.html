@@ -1,0 +1,29 @@
+{% extends "layouts/public.html" %}
+{% import "components/ui.html" as ui %}
+
+{% block title %}Estado Offline — {{ app_name }}{% endblock %}
+
+{% block content %}
+<div class="mw-auth-container">
+  <section class="mw-card">
+    {{ ui.page_header("Estado de Ligação e Modo Offline", "Informação sobre o funcionamento da plataforma em redes lentas ou sem cobertura.", "Modo Informativo", "offline") }}
+
+    <div class="mw-alert mw-alert-offline" role="status" aria-live="polite">
+      <span class="mw-alert-icon">{{ ui.icon("wifi") }}</span>
+      <div id="mw-offline-page-status">A verificar estado da ligação neste dispositivo...</div>
+    </div>
+
+    <h2 class="h3 mt-3 mb-2">Como funciona em conectividade limitada</h2>
+    <ul class="mb-4">
+      <li class="mb-2"><strong>Leve para redes 2G/3G:</strong> Todas as páginas e recursos essenciais são servidos localmente sem dependências externas.</li>
+      <li class="mb-2"><strong>Segurança primeiro:</strong> Dados clínicos sensíveis não são guardados indiscriminadamente na cache do navegador.</li>
+      <li class="mb-2"><strong>Sincronização offline (CP08):</strong> A fila de sincronização em IndexedDB com os estados <em>Guardado localmente</em>, <em>Pendente de sincronização</em> e <em>Sincronizado</em> será activada no checkpoint dedicado.</li>
+    </ul>
+
+    <div class="d-flex flex-wrap gap-2">
+      <button type="button" class="btn btn-primary" data-mw-reload="1">Tentar novamente</button>
+      <a class="btn btn-outline-secondary" href="/">Voltar à página inicial</a>
+    </div>
+  </section>
+</div>
+{% endblock %}

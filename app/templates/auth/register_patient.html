@@ -1,78 +1,126 @@
-{% extends "base.html" %}
+{% extends "layouts/public.html" %}
+{% import "components/ui.html" as ui %}
 
 {% block title %}Criar conta de Paciente — {{ app_name }}{% endblock %}
 
 {% block content %}
-<section class="card">
-  <h1>Criar conta de Paciente</h1>
-  {% if error %}
-    <div class="alert alert-error" role="alert">{{ error }}</div>
-  {% endif %}
-  <form method="post" action="/auth/register">
-    <div class="form-group">
-      <label for="full_name">Nome completo</label>
-      <input id="full_name" name="full_name" type="text" required value="{{ form_data.get('full_name', '') }}">
-    </div>
-    <div class="form-group">
-      <label for="phone">Telefone angolano (+244XXXXXXXXX)</label>
-      <input id="phone" name="phone" type="tel" required value="{{ form_data.get('phone', '') }}">
-    </div>
-    <div class="form-group">
-      <label for="email">Email (opcional)</label>
-      <input id="email" name="email" type="email" value="{{ form_data.get('email', '') }}">
-    </div>
-    <div class="form-group">
-      <label for="password">Palavra-passe (mínimo 8 caracteres, maiúscula, minúscula e número)</label>
-      <input id="password" name="password" type="password" required autocomplete="new-password">
-    </div>
-    <div class="form-group">
-      <label for="date_of_birth">Data de nascimento</label>
-      <input id="date_of_birth" name="date_of_birth" type="date" required value="{{ form_data.get('date_of_birth', '') }}">
-    </div>
-    <div class="form-group">
-      <label for="sex">Sexo</label>
-      <select id="sex" name="sex" required>
-        {% for opt in sex_options %}
-          <option value="{{ opt }}" {% if form_data.get('sex') == opt %}selected{% endif %}>{{ opt }}</option>
-        {% endfor %}
-      </select>
-    </div>
-    <div class="form-group">
-      <label for="province">Província</label>
-      <input id="province" name="province" type="text" required value="{{ form_data.get('province', '') }}">
-    </div>
-    <div class="form-group">
-      <label for="municipality">Município</label>
-      <input id="municipality" name="municipality" type="text" required value="{{ form_data.get('municipality', '') }}">
-    </div>
-    <div class="form-group">
-      <label for="commune">Comuna (opcional)</label>
-      <input id="commune" name="commune" type="text" value="{{ form_data.get('commune', '') }}">
-    </div>
-    <div class="form-group">
-      <label for="default_health_unit_id">Unidade sanitária de referência (opcional)</label>
-      <select id="default_health_unit_id" name="default_health_unit_id">
-        <option value="">Sem unidade seleccionada</option>
-        {% for unit in health_units %}
-          <option value="{{ unit.id }}" {% if form_data.get('default_health_unit_id')|string == unit.id|string %}selected{% endif %}>{{ unit.name }} ({{ unit.province }})</option>
-        {% endfor %}
-      </select>
-    </div>
-    <div class="form-group">
-      <label for="emergency_contact_name">Nome do contacto de emergência (opcional)</label>
-      <input id="emergency_contact_name" name="emergency_contact_name" type="text" value="{{ form_data.get('emergency_contact_name', '') }}">
-    </div>
-    <div class="form-group">
-      <label for="emergency_contact_phone">Telefone de emergência (opcional, +244...)</label>
-      <input id="emergency_contact_phone" name="emergency_contact_phone" type="tel" value="{{ form_data.get('emergency_contact_phone', '') }}">
-    </div>
-    <div class="form-group">
-      <label class="checkbox-label">
-        <input type="checkbox" name="consent_data_processing" value="true" {% if form_data.get('consent_data_processing') %}checked{% endif %} required>
-        <span>Li e aceito o consentimento informado para o tratamento dos meus dados nesta plataforma académica.</span>
-      </label>
-    </div>
-    <button type="submit" class="btn">Criar conta</button>
-  </form>
-</section>
+<div class="mw-auth-container">
+  <section class="mw-card">
+    {{ ui.page_header("Criar conta de Paciente", "Preencha os seus dados essenciais. Os campos opcionais podem ser preenchidos mais tarde.") }}
+
+    {% if error %}
+      {{ ui.alert(error, "danger", "register-error") }}
+    {% endif %}
+
+    <form method="post" action="/auth/register">
+      <fieldset class="mw-fieldset">
+        <legend>1. Dados de Acesso</legend>
+
+        <div class="mb-3">
+          <label class="form-label" for="full_name">Nome completo</label>
+          <input id="full_name" name="full_name" type="text" class="form-control" required autocomplete="name" value="{{ form_data.get('full_name', '') }}" {% if error %}aria-describedby="register-error"{% endif %}>
+        </div>
+
+        <div class="mb-3">
+          <label class="form-label" for="phone">Telefone angolano</label>
+          <input id="phone" name="phone" type="tel" class="form-control" required autocomplete="tel" placeholder="+2449XXXXXXXX" value="{{ form_data.get('phone', '') }}" aria-describedby="phone-help">
+          <div id="phone-help" class="form-text">Formato obrigatório: +244 seguido de 9 dígitos.</div>
+        </div>
+
+        <div class="mb-3">
+          <label class="form-label" for="email">Email (opcional)</label>
+          <input id="email" name="email" type="email" class="form-control" autocomplete="email" value="{{ form_data.get('email', '') }}">
+        </div>
+
+        <div class="mb-0">
+          <label class="form-label" for="password">Palavra-passe</label>
+          <div class="mw-pw-wrap">
+            <input id="password" name="password" type="password" class="form-control" required autocomplete="new-password" aria-describedby="password-help">
+            <button type="button" class="btn btn-outline-secondary" data-toggle-password="password" aria-pressed="false">Mostrar</button>
+          </div>
+          <div id="password-help" class="form-text">Mínimo de 8 caracteres, incluindo maiúscula, minúscula e número.</div>
+        </div>
+      </fieldset>
+
+      <fieldset class="mw-fieldset">
+        <legend>2. Identificação e Localização</legend>
+
+        <div class="mb-3">
+          <label class="form-label" for="date_of_birth">Data de nascimento</label>
+          <input id="date_of_birth" name="date_of_birth" type="date" class="form-control" required value="{{ form_data.get('date_of_birth', '') }}">
+        </div>
+
+        <div class="mb-3">
+          <label class="form-label" for="sex">Sexo</label>
+          <select id="sex" name="sex" class="form-select" required>
+            {% for opt in sex_options %}
+              <option value="{{ opt }}" {% if form_data.get('sex') == opt %}selected{% endif %}>{{ opt }}</option>
+            {% endfor %}
+          </select>
+        </div>
+
+        <div class="mb-3">
+          <label class="form-label" for="province">Província</label>
+          <input id="province" name="province" type="text" class="form-control" required value="{{ form_data.get('province', '') }}">
+        </div>
+
+        <div class="mb-3">
+          <label class="form-label" for="municipality">Município</label>
+          <input id="municipality" name="municipality" type="text" class="form-control" required value="{{ form_data.get('municipality', '') }}">
+        </div>
+
+        <div class="mb-3">
+          <label class="form-label" for="commune">Comuna (opcional)</label>
+          <input id="commune" name="commune" type="text" class="form-control" value="{{ form_data.get('commune', '') }}">
+        </div>
+
+        <div class="mb-0">
+          <label class="form-label" for="default_health_unit_id">Unidade sanitária de referência (opcional)</label>
+          <select id="default_health_unit_id" name="default_health_unit_id" class="form-select">
+            <option value="">Sem unidade seleccionada</option>
+            {% for unit in health_units %}
+              <option value="{{ unit.id }}" {% if form_data.get('default_health_unit_id')|string == unit.id|string %}selected{% endif %}>{{ unit.name }} ({{ unit.province }})</option>
+            {% endfor %}
+          </select>
+        </div>
+      </fieldset>
+
+      <fieldset class="mw-fieldset">
+        <legend>3. Emergência e Consentimento Informado</legend>
+
+        <div class="mb-3">
+          <label class="form-label" for="emergency_contact_name">Nome do contacto de emergência (opcional)</label>
+          <input id="emergency_contact_name" name="emergency_contact_name" type="text" class="form-control" value="{{ form_data.get('emergency_contact_name', '') }}">
+        </div>
+
+        <div class="mb-3">
+          <label class="form-label" for="emergency_contact_phone">Telefone de emergência (opcional)</label>
+          <input id="emergency_contact_phone" name="emergency_contact_phone" type="tel" class="form-control" placeholder="+2449XXXXXXXX" value="{{ form_data.get('emergency_contact_phone', '') }}">
+        </div>
+
+        <div class="form-check">
+          <input
+            id="consent_data_processing"
+            type="checkbox"
+            name="consent_data_processing"
+            value="true"
+            class="form-check-input"
+            {% if form_data.get('consent_data_processing') %}checked{% endif %}
+            required
+          >
+          <label class="form-check-label ms-2" for="consent_data_processing">
+            Li e aceito o consentimento informado para o tratamento dos meus dados nesta plataforma académica.
+          </label>
+        </div>
+      </fieldset>
+
+      <div class="d-grid">
+        <button type="submit" class="btn btn-primary">Criar conta</button>
+      </div>
+    </form>
+
+    <hr class="my-4">
+    <p class="mw-text-secondary mb-0">Já tem conta? <a href="/auth/login">Iniciar sessão</a>.</p>
+  </section>
+</div>
 {% endblock %}

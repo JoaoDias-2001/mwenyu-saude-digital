@@ -1,17 +1,46 @@
-{% extends "base.html" %}
+{% extends "layouts/app.html" %}
+{% import "components/ui.html" as ui %}
 
 {% block title %}Painel do Paciente — {{ app_name }}{% endblock %}
 
 {% block content %}
-<section class="card">
-  <h1>Painel do Paciente</h1>
-  <p>Bem-vindo(a), <strong>{{ current_user.full_name }}</strong>.</p>
-  {% if current_user.patient_profile %}
-    <p class="muted">Código de identificação: <strong>{{ current_user.patient_profile.patient_code }}</strong></p>
-  {% endif %}
-  <p>
-    <a class="btn" href="/profile">Gerir dados pessoais</a>
-    <a class="btn btn-secondary" href="/profile/consents">Gerir consentimentos</a>
-  </p>
+{{ ui.page_header("Painel do Paciente", "Bem-vindo(a), " ~ current_user.full_name ~ ".", current_user.patient_profile.patient_code if current_user.patient_profile else "Paciente", "primary") }}
+
+<div class="row row-cols-1 row-cols-md-2 g-3 mb-4">
+  <div class="col">
+    {{ ui.module_preview_card("Iniciar Triagem de Sintomas", "Questionário simples por etapas para orientação inicial e alerta de sinais de perigo.", "Previsto em CP04", "clipboard") }}
+  </div>
+  <div class="col">
+    {{ ui.module_preview_card("Pedir Teleconsulta", "Pesquise horários disponíveis e comunique com profissionais de saúde.", "Previsto em CP05", "stethoscope") }}
+  </div>
+  <div class="col">
+    {{ ui.module_preview_card("Carteira Digital de Vacinação", "Consulte as suas doses registadas, próximas doses previstas e partilha segura via QR Code.", "Previsto em CP06", "shield") }}
+  </div>
+  <div class="col">
+    <article class="mw-card h-100 d-flex flex-column justify-content-between gap-3">
+      <div>
+        <div class="d-flex align-items-center justify-content-between gap-2 mb-2">
+          <span>{{ ui.icon("user") }}</span>
+          {{ ui.badge("Disponível", "success", "check") }}
+        </div>
+        <h2 class="h3 mb-1">Dados Pessoais e Privacidade</h2>
+        <p class="mw-text-secondary mb-0">Actualize os seus contactos, unidade de referência e consentimentos informados.</p>
+      </div>
+      <div class="d-flex flex-wrap gap-2">
+        <a class="btn btn-primary" href="/profile">Gerir dados pessoais</a>
+        <a class="btn btn-outline-secondary" href="/profile/consents">Gerir consentimentos</a>
+      </div>
+    </article>
+  </div>
+</div>
+
+<section class="mw-card">
+  <div class="d-flex flex-wrap align-items-center justify-content-between gap-2">
+    <div>
+      <h2 class="h3 mb-1">Estado de Conectividade</h2>
+      <p class="mw-text-secondary mb-0">O modo offline com fila de sincronização em IndexedDB será activado no CP08.</p>
+    </div>
+    <a class="btn btn-outline-primary" href="/offline">Ver estado offline</a>
+  </div>
 </section>
 {% endblock %}

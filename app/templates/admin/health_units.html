@@ -1,79 +1,97 @@
-{% extends "base.html" %}
+{% extends "layouts/app.html" %}
+{% import "components/ui.html" as ui %}
 
 {% block title %}Unidades Sanitárias — {{ app_name }}{% endblock %}
 
 {% block content %}
-<section class="card">
-  <h1>Unidades Sanitárias</h1>
-  {% if notice %}
-    <div class="alert alert-success" role="status">{{ notice }}</div>
-  {% endif %}
-  {% if error %}
-    <div class="alert alert-error" role="alert">{{ error }}</div>
-  {% endif %}
+{{ ui.page_header("Unidades Sanitárias", "Crie e consulte unidades sanitárias associadas a províncias e municípios.") }}
 
-  <h2>Nova Unidade Sanitária</h2>
-  <form method="post" action="/admin/health-units">
-    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
-    <div class="form-group">
-      <label for="code">Código</label>
-      <input id="code" name="code" type="text" required>
-    </div>
-    <div class="form-group">
-      <label for="name">Nome</label>
-      <input id="name" name="name" type="text" required>
-    </div>
-    <div class="form-group">
-      <label for="unit_type">Tipologia</label>
-      <select id="unit_type" name="unit_type" required>
-        {% for t in unit_types %}
-          <option value="{{ t }}">{{ t }}</option>
-        {% endfor %}
-      </select>
-    </div>
-    <div class="form-group">
-      <label for="province">Província</label>
-      <input id="province" name="province" type="text" required>
-    </div>
-    <div class="form-group">
-      <label for="municipality">Município</label>
-      <input id="municipality" name="municipality" type="text" required>
-    </div>
-    <div class="form-group">
-      <label for="commune">Comuna (opcional)</label>
-      <input id="commune" name="commune" type="text">
-    </div>
-    <button type="submit" class="btn">Criar unidade</button>
-  </form>
-</section>
+{% if notice %}
+  {{ ui.alert(notice, "success") }}
+{% endif %}
+{% if error %}
+  {{ ui.alert(error, "danger") }}
+{% endif %}
 
-<section class="card">
-  <h2>Lista de Unidades Registadas</h2>
-  <div class="table-wrap">
-    <table>
-      <thead>
-        <tr>
-          <th scope="col">Código</th>
-          <th scope="col">Nome</th>
-          <th scope="col">Tipo</th>
-          <th scope="col">Localização</th>
-          <th scope="col">Estado</th>
-        </tr>
-      </thead>
-      <tbody>
-        {% for unit in units %}
-          <tr>
-            <td>{{ unit.code }}</td>
-            <td>{{ unit.name }}</td>
-            <td>{{ unit.unit_type }}</td>
-            <td>{{ unit.province }} / {{ unit.municipality }}</td>
-            <td>{% if unit.is_active %}Activa{% else %}Inactiva{% endif %}</td>
-          </tr>
-        {% else %}
-          <tr><td colspan="5">Nenhuma unidade sanitária registada.</td></tr>
-        {% endfor %}
-      </tbody>
-    </table>
+<div class="row g-3">
+  <div class="col-12 col-lg-5">
+    <section class="mw-card">
+      <h2 class="h3 mb-3">Nova Unidade Sanitária</h2>
+      <form method="post" action="/admin/health-units">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        <div class="mb-3">
+          <label class="form-label" for="code">Código</label>
+          <input id="code" name="code" type="text" class="form-control" required placeholder="Ex.: HU-LDA-001">
+        </div>
+        <div class="mb-3">
+          <label class="form-label" for="name">Nome</label>
+          <input id="name" name="name" type="text" class="form-control" required>
+        </div>
+        <div class="mb-3">
+          <label class="form-label" for="unit_type">Tipologia</label>
+          <select id="unit_type" name="unit_type" class="form-select" required>
+            {% for t in unit_types %}
+              <option value="{{ t }}">{{ t }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="mb-3">
+          <label class="form-label" for="province">Província</label>
+          <input id="province" name="province" type="text" class="form-control" required>
+        </div>
+        <div class="mb-3">
+          <label class="form-label" for="municipality">Município</label>
+          <input id="municipality" name="municipality" type="text" class="form-control" required>
+        </div>
+        <div class="mb-4">
+          <label class="form-label" for="commune">Comuna (opcional)</label>
+          <input id="commune" name="commune" type="text" class="form-control">
+        </div>
+        <div class="d-grid">
+          <button type="submit" class="btn btn-primary">Criar unidade</button>
+        </div>
+      </form>
+    </section>
   </div>
-</section>
+
+  <div class="col-12 col-lg-7">
+    <section class="mw-card">
+      <h2 class="h3 mb-3">Lista de Unidades Registadas</h2>
+      {% if units %}
+        <div class="table-responsive">
+          <table class="table mw-table">
+            <thead>
+              <tr>
+                <th scope="col">Código</th>
+                <th scope="col">Nome</th>
+                <th scope="col">Tipo</th>
+                <th scope="col">Localização</th>
+                <th scope="col">Estado</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for unit in units %}
+                <tr>
+                  <td class="fw-semibold">{{ unit.code }}</td>
+                  <td>{{ unit.name }}</td>
+                  <td>{{ unit.unit_type }}</td>
+                  <td>{{ unit.province }} / {{ unit.municipality }}</td>
+                  <td>
+                    {% if unit.is_active %}
+                      {{ ui.badge("Activa", "success", "check") }}
+                    {% else %}
+                      {{ ui.badge("Inactiva", "offline", "info") }}
+                    {% endif %}
+                  </td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      {% else %}
+        {{ ui.empty_state("Sem unidades registadas", "Utilize o formulário ao lado para adicionar a primeira unidade sanitária.") }}
+      {% endif %}
+    </section>
+  </div>
+</div>
 {% endblock %}

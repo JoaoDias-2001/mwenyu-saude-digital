@@ -1,19 +1,75 @@
-{% extends "base.html" %}
+{% extends "layouts/public.html" %}
+{% import "components/ui.html" as ui %}
 
 {% block content %}
-<section class="card">
-  <h1>{{ app_name }}</h1>
-  <p>Plataforma de apoio inicial à saúde digital adaptada a conectividade limitada (v{{ app_version }}).</p>
-  {% if current_user %}
-    <p>Sessão iniciada como <strong>{{ current_user.full_name }}</strong> ({{ current_user.role }}).</p>
-    <p><a class="btn" href="/profile">Aceder ao meu perfil</a></p>
-  {% else %}
-    <p>
-      <a class="btn" href="/auth/login">Iniciar sessão</a>
-      <a class="btn btn-secondary" href="/auth/register">Criar conta de Paciente</a>
+<section class="mw-hero mb-4">
+  <div class="d-flex flex-column gap-3">
+    <div class="d-flex flex-wrap align-items-center gap-2">
+      {{ ui.badge("Saúde Digital para Conectividade Limitada", "primary", "shield") }}
+    </div>
+    <h1>{{ app_name }}</h1>
+    <p class="mw-hero-lead mb-0">
+      Apoio inicial ao acesso a cuidados de saúde em comunidades remotas de Angola, com foco em simplicidade, segurança e funcionamento leve em smartphones.
     </p>
-    <p class="muted">É profissional de saúde? <a href="/auth/register/professional">Solicitar registo profissional</a>.</p>
-  {% endif %}
-  <p class="muted">Estado da API disponível em <a href="/api/v1/health">/api/v1/health</a>.</p>
+    <div class="d-flex flex-wrap gap-2 pt-1">
+      {% if current_user %}
+        {% if current_user.role == "PATIENT" %}
+          <a class="btn btn-light fw-bold" href="/patient/dashboard">Abrir Painel do Paciente</a>
+        {% elif current_user.role == "PROFESSIONAL" and current_user.professional_profile and current_user.professional_profile.is_verified %}
+          <a class="btn btn-light fw-bold" href="/professional/dashboard">Abrir Painel Clínico</a>
+        {% elif current_user.role == "ADMIN" %}
+          <a class="btn btn-light fw-bold" href="/admin/dashboard">Abrir Administração</a>
+        {% endif %}
+        <a class="btn btn-outline-light" href="/profile">Meu Perfil</a>
+      {% else %}
+        <a class="btn btn-light fw-bold" href="/auth/login">Iniciar sessão</a>
+        <a class="btn btn-outline-light" href="/auth/register">Criar conta de Paciente</a>
+      {% endif %}
+    </div>
+  </div>
+</section>
+
+{% if not current_user %}
+  <div class="mw-card mb-4 d-flex flex-wrap align-items-center justify-content-between gap-2">
+    <div>
+      <h2 class="h3 mb-1">É profissional de saúde?</h2>
+      <p class="mw-text-secondary mb-0">Solicite a criação da sua conta profissional para validação pela administração.</p>
+    </div>
+    <a class="btn btn-outline-secondary" href="/auth/register/professional">Registo de Profissional</a>
+  </div>
+{% endif %}
+
+<section aria-labelledby="pilares-heading">
+  <h2 id="pilares-heading" class="mb-3">Módulos da Plataforma</h2>
+  <div class="row row-cols-1 row-cols-md-2 g-3">
+    <div class="col">
+      <article class="mw-card h-100">
+        <div class="mb-2">{{ ui.badge("Módulo A", "primary", "clipboard") }}</div>
+        <h3 class="mb-2">Triagem de Sintomas</h3>
+        <p class="mw-text-secondary mb-0">Questionário simples por etapas para orientação inicial e alerta de sinais de perigo, sem substituir avaliação médica.</p>
+      </article>
+    </div>
+    <div class="col">
+      <article class="mw-card h-100">
+        <div class="mb-2">{{ ui.badge("Módulo B", "secondary", "stethoscope") }}</div>
+        <h3 class="mb-2">Telemedicina e Consultas</h3>
+        <p class="mw-text-secondary mb-0">Agendamento, mensagens leves adequadas a redes lentas e ligação segura a videoconferência externa.</p>
+      </article>
+    </div>
+    <div class="col">
+      <article class="mw-card h-100">
+        <div class="mb-2">{{ ui.badge("Módulo C", "success", "shield") }}</div>
+        <h3 class="mb-2">Carteira Digital de Vacinação</h3>
+        <p class="mw-text-secondary mb-0">Histórico de doses, lembretes de próximas vacinas e partilha segura através de código QR sem exposição de dados clínicos.</p>
+      </article>
+    </div>
+    <div class="col">
+      <article class="mw-card h-100">
+        <div class="mb-2">{{ ui.badge("Módulo D", "warning", "grid") }}</div>
+        <h3 class="mb-2">Monitoramento Epidemiológico</h3>
+        <p class="mw-text-secondary mb-0">Indicadores agregados e desidentificados para apoio à saúde pública, protegendo a identidade dos pacientes.</p>
+      </article>
+    </div>
+  </div>
 </section>
 {% endblock %}

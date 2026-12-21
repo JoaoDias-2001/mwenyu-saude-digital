@@ -7,13 +7,19 @@ from pydantic import ValidationError
 
 from app.core.config import settings
 from app.models.session import UserSession
+from app.models.user import User
 
 TEMPLATES_DIR = Path(__file__).resolve().parent.parent / "templates"
 templates = Jinja2Templates(directory=str(TEMPLATES_DIR))
 
 
+def is_htmx_request(request: Request) -> bool:
+    """Detecta pedidos parciais HTMX pelo cabeçalho HX-Request."""
+    return request.headers.get("HX-Request", "").lower() == "true"
+
+
 def extract_validation_error(exc: ValidationError) -> str:
-    """Extrai a primeira mensagem legível em português de um erro Pydantic."""
+    """Extrai a primeira mensagem legível em Português de Portugal de um erro Pydantic."""
     errors = exc.errors()
     if not errors:
         return "Verifique os dados preenchidos e tente novamente."
@@ -45,6 +51,54 @@ def parse_checkbox(raw: str | bool | None) -> bool:
     return raw.strip().lower() in {"1", "true", "on", "yes", "sim"}
 
 
+def build_navigation_items(user: User | None) -> list[dict[str, str]]:
+    """Devolve exclusivamente os destinos autorizados para o perfil autenticado (máx. 5)."""
+    if user is None:
+        return []
+
+    if user.role == "PATIENT":
+        return [
+            {"label": "Início", "short": "Início", "href": "/patient/dashboard", "icon": "home"},
+            {"label": "Meu Perfil", "short": "Perfil", "href": "/profile", "icon": "user"},
+            {"label": "Consentimentos", "short": "Consents.", "href": "/profile/consents", "icon": "shield"},
+            {"label": "Modo Offline", "short": "Offline", "href": "/offline", "icon": "wifi"},
+        ]
+
+    if user.role == "PROFESSIONAL":
+        is_verified = bool(user.professional_profile and user.professional_profile.is_verified)
+        if is_verified:
+            return [
+                {"label": "Painel Clínico", "short": "Painel", "href": "/professional/dashboard", "icon": "stethoscope"},
+                {"label": "Meu Perfil", "short": "Perfil", "href": "/profile", "icon": "user"},
+                {"label": "Consentimentos", "short": "Consents.", "href": "/profile/consents", "icon": "shield"},
+                {"label": "Modo Offline", "short": "Offline", "href": "/offline", "icon": "wifi"},
+            ]
+        # Profissional não verificado não vê rotas clínicas no menu
+        return [
+            {"label": "Meu Perfil", "short": "Perfil", "href": "/profile", "icon": "user"},
+            {"label": "Consentimentos", "short": "Consents.", "href": "/profile/consents", "icon": "shield"},
+            {"label": "Modo Offline", "short": "Offline", "href": "/offline", "icon": "wifi"},
+        ]
+
+    if user.role == "ADMIN":
+        return [
+            {"label": "Painel", "short": "Painel", "href": "/admin/dashboard", "icon": "grid"},
+            {"label": "Utilizadores", "short": "Contas", "href": "/admin/users", "icon": "users"},
+            {"label": "Profissionais", "short": "Profs.", "href": "/admin/professionals", "icon": "check"},
+            {"label": "Unidades", "short": "Unidades", "href": "/admin/health-units", "icon": "building"},
+            {"label": "Auditoria", "short": "Auditoria", "href": "/admin/audit-logs", "icon": "clipboard"},
+        ]
+
+    return []
+
+
+ROLE_LABELS_PT = {
+    "PATIENT": "Paciente",
+    "PROFESSIONAL": "Profissional de Saúde",
+    "ADMIN": "Administrador",
+}
+
+
 def render_template(
     request: Request,
     name: str,
@@ -53,13 +107,17 @@ def render_template(
     session: UserSession | None = None,
     status_code: int = 200,
 ) -> HTMLResponse:
-    """Renderiza template Jinja2 injectando metadados globais, utilizador e token CSRF."""
+    """Renderiza template Jinja2 injectando metadados, navegação por perfil e token CSRF."""
+    user = session.user if session is not None else None
     ctx: dict[str, Any] = {
         "app_name": settings.app_name,
         "app_version": settings.app_version,
         "demo_academic_mode": settings.demo_academic_mode,
-        "current_user": session.user if session is not None else None,
+        "current_user": user,
+        "current_role_label": ROLE_LABELS_PT.get(user.role, user.role) if user else None,
         "csrf_token": session.csrf_token if session is not None else None,
+        "nav_items": build_navigation_items(user),
+        "current_path": request.url.path,
     }
     if context:
         ctx.update(context)

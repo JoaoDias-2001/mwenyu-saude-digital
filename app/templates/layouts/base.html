@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="pt-PT">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="htmx-config" content='{"includeIndicatorStyles":false}'>
+  {% if csrf_token %}
+    <meta name="csrf-token" content="{{ csrf_token }}">
+  {% endif %}
+  <title>{% block title %}{{ app_name }}{% endblock %}</title>
+  <link rel="icon" type="image/svg+xml" href="/static/img/mwenyu-icon.svg">
+  <link rel="stylesheet" href="/static/vendor/bootstrap/bootstrap.min.css">
+  <link rel="stylesheet" href="/static/css/app.css">
+</head>
+<body>
+  <a class="mw-skip-link" href="#conteudo-principal">Saltar para o conteúdo principal</a>
+
+  <div id="mw-offline-banner" class="mw-offline-banner" role="status" aria-live="polite" hidden>
+    <span>Sem ligação à Internet — Modo informativo activo. Algumas acções exigem ligação.</span>
+  </div>
+
+  <div id="mw-live-status" class="visually-hidden" role="status" aria-live="polite"></div>
+  <div id="mw-live-alert" class="visually-hidden" role="alert" aria-live="assertive"></div>
+
+  {% block shell %}{% endblock %}
+
+  <script src="/static/vendor/bootstrap/bootstrap.bundle.min.js" defer></script>
+  <script src="/static/vendor/htmx/htmx.min.js" defer></script>
+  <script src="/static/js/ui.js" defer></script>
+</body>
+</html>

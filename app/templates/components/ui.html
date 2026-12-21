@@ -1,0 +1,99 @@
+{# Componentes reutilizáveis do Design System MWENYU (WCAG 2.2 AA — ícones SVG locais) #}
+
+{% macro icon(name, cls="mw-icon") -%}
+<svg class="{{ cls }}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+  {%- if name == "home" -%}
+    <path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/>
+  {%- elif name == "user" -%}
+    <circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>
+  {%- elif name == "users" -%}
+    <circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><circle cx="17.5" cy="9" r="2.5"/><path d="M16 14.5a5 5 0 0 1 5.5 5.5"/>
+  {%- elif name == "shield" -%}
+    <path d="M12 3 4 6v6c0 5 3.5 8.5 8 9 4.5-.5 8-4 8-9V6l-8-3z"/>
+  {%- elif name == "wifi" -%}
+    <path d="M2 8.5a15 15 0 0 1 20 0"/><path d="M5.5 12.5a10 10 0 0 1 13 0"/><path d="M9 16.5a5 5 0 0 1 6 0"/><circle cx="12" cy="20" r="1"/>
+  {%- elif name == "stethoscope" -%}
+    <path d="M5 3v6a5 5 0 0 0 10 0V3"/><path d="M10 14v3a4 4 0 0 0 8 0v-2"/><circle cx="18" cy="13" r="2"/>
+  {%- elif name == "grid" -%}
+    <rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/>
+  {%- elif name == "building" -%}
+    <rect x="4" y="3" width="16" height="18" rx="1"/><path d="M12 7v6M9 10h6M9 21v-4h6v4"/>
+  {%- elif name == "clipboard" -%}
+    <rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V2h6v2M9 10h6M9 14h6"/>
+  {%- elif name == "check" -%}
+    <circle cx="12" cy="12" r="9"/><path d="m8.5 12.5 2.5 2.5 5-5.5"/>
+  {%- elif name == "warning" -%}
+    <path d="M12 3 2 20h20L12 3z"/><path d="M12 9v5M12 17h.01"/>
+  {%- elif name == "danger" -%}
+    <circle cx="12" cy="12" r="9"/><path d="m15 9-6 6M9 9l6 6"/>
+  {%- elif name == "info" -%}
+    <circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/>
+  {%- elif name == "clock" -%}
+    <circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>
+  {%- else -%}
+    <circle cx="12" cy="12" r="8"/>
+  {%- endif -%}
+</svg>
+{%- endmacro %}
+
+{% macro alert(message, variant="info", id=None) -%}
+  {%- set icon_map = {"info": "info", "success": "check", "warning": "warning", "danger": "danger", "offline": "wifi"} -%}
+  {%- set role_attr = "alert" if variant in ["danger", "warning"] else "status" -%}
+  <div class="mw-alert mw-alert-{{ variant }}" role="{{ role_attr }}"{% if id %} id="{{ id }}"{% endif %}>
+    <span class="mw-alert-icon">{{ icon(icon_map.get(variant, "info")) }}</span>
+    <div>{{ message }}</div>
+  </div>
+{%- endmacro %}
+
+{% macro badge(label, variant="primary", icon_name=None) -%}
+  <span class="mw-badge mw-badge-{{ variant }}">
+    {%- if icon_name %}{{ icon(icon_name) }}{% endif -%}
+    <span>{{ label }}</span>
+  </span>
+{%- endmacro %}
+
+{% macro page_header(title, subtitle=None, badge_label=None, badge_variant="primary") -%}
+  <div class="d-flex flex-wrap align-items-start justify-content-between gap-2 mb-3">
+    <div>
+      <h1>{{ title }}</h1>
+      {% if subtitle %}
+        <p class="mw-text-secondary mb-0">{{ subtitle }}</p>
+      {% endif %}
+    </div>
+    {% if badge_label %}
+      <div>{{ badge(badge_label, badge_variant) }}</div>
+    {% endif %}
+  </div>
+{%- endmacro %}
+
+{% macro loading_indicator(id, label="A carregar...") -%}
+  <span id="{{ id }}" class="htmx-indicator" role="status" aria-live="polite">
+    <span class="mw-spinner" aria-hidden="true"></span>
+    <span>{{ label }}</span>
+  </span>
+{%- endmacro %}
+
+{% macro empty_state(title, description, action_label=None, action_href=None) -%}
+  <div class="mw-empty-state">
+    <div class="mb-2">{{ icon("info") }}</div>
+    <h3 class="h6 fw-bold mb-1">{{ title }}</h3>
+    <p class="mb-3">{{ description }}</p>
+    {% if action_label and action_href %}
+      <a class="btn btn-outline-primary" href="{{ action_href }}">{{ action_label }}</a>
+    {% endif %}
+  </div>
+{%- endmacro %}
+
+{% macro module_preview_card(title, description, checkpoint_label, icon_name="clock") -%}
+  <article class="mw-card mw-card-muted h-100 d-flex flex-column justify-content-between gap-3">
+    <div>
+      <div class="d-flex align-items-center justify-content-between gap-2 mb-2">
+        <span class="text-primary">{{ icon(icon_name) }}</span>
+        {{ badge(checkpoint_label, "offline", "clock") }}
+      </div>
+      <h2 class="h3 mb-1">{{ title }}</h2>
+      <p class="mw-text-secondary mb-0">{{ description }}</p>
+    </div>
+    <p class="small mw-text-secondary mb-0">Disponível após conclusão dos módulos seguintes.</p>
+  </article>
+{%- endmacro %}

@@ -1,0 +1,43 @@
+{% import "components/ui.html" as ui %}
+
+<div class="d-flex justify-content-between align-items-center mb-2">
+  <h2 class="h3 mb-0">Eventos Registados</h2>
+  <span class="mw-text-secondary small" role="status">{{ logs|length }} evento(s)</span>
+</div>
+
+{% if logs %}
+  <div class="table-responsive">
+    <table class="table mw-table">
+      <thead>
+        <tr>
+          <th scope="col">Data (UTC)</th>
+          <th scope="col">Utilizador</th>
+          <th scope="col">Acção</th>
+          <th scope="col">Entidade</th>
+          <th scope="col">Resultado</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for log in logs %}
+          <tr>
+            <td>{{ log.created_at }}</td>
+            <td>{{ log.actor_user_id or '-' }} ({{ log.actor_role or '-' }})</td>
+            <td class="fw-semibold">{{ log.action }}</td>
+            <td>{{ log.entity_type }}:{{ log.entity_id or '-' }}</td>
+            <td>
+              {% if log.outcome == "SUCCESS" %}
+                {{ ui.badge("SUCCESS", "success", "check") }}
+              {% elif log.outcome == "DENIED" %}
+                {{ ui.badge("DENIED", "danger", "danger") }}
+              {% else %}
+                {{ ui.badge(log.outcome, "warning", "warning") }}
+              {% endif %}
+            </td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+{% else %}
+  {{ ui.empty_state("Sem registos encontrados", "Nenhum evento corresponde aos filtros aplicados.") }}
+{% endif %}

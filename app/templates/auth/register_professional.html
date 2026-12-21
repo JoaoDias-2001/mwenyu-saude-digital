@@ -1,49 +1,61 @@
-{% extends "base.html" %}
+{% extends "layouts/public.html" %}
+{% import "components/ui.html" as ui %}
 
 {% block title %}Registo de Profissional de Saúde — {{ app_name }}{% endblock %}
 
 {% block content %}
-<section class="card">
-  <h1>Solicitar conta de Profissional de Saúde</h1>
-  <p class="muted">As contas profissionais requerem verificação pela administração antes de aceder a funcionalidades clínicas.</p>
-  {% if error %}
-    <div class="alert alert-error" role="alert">{{ error }}</div>
-  {% endif %}
-  <form method="post" action="/auth/register/professional">
-    <div class="form-group">
-      <label for="full_name">Nome completo</label>
-      <input id="full_name" name="full_name" type="text" required value="{{ form_data.get('full_name', '') }}">
-    </div>
-    <div class="form-group">
-      <label for="phone">Telefone angolano (+244XXXXXXXXX)</label>
-      <input id="phone" name="phone" type="tel" required value="{{ form_data.get('phone', '') }}">
-    </div>
-    <div class="form-group">
-      <label for="email">Email institucional (opcional)</label>
-      <input id="email" name="email" type="email" value="{{ form_data.get('email', '') }}">
-    </div>
-    <div class="form-group">
-      <label for="password">Palavra-passe</label>
-      <input id="password" name="password" type="password" required autocomplete="new-password">
-    </div>
-    <div class="form-group">
-      <label for="license_number">Número de cédula profissional</label>
-      <input id="license_number" name="license_number" type="text" required value="{{ form_data.get('license_number', '') }}">
-    </div>
-    <div class="form-group">
-      <label for="specialty">Especialidade</label>
-      <input id="specialty" name="specialty" type="text" required value="{{ form_data.get('specialty', '') }}">
-    </div>
-    <div class="form-group">
-      <label for="health_unit_id">Unidade sanitária</label>
-      <select id="health_unit_id" name="health_unit_id" required>
-        <option value="">Seleccione uma unidade sanitária</option>
-        {% for unit in health_units %}
-          <option value="{{ unit.id }}" {% if form_data.get('health_unit_id')|string == unit.id|string %}selected{% endif %}>{{ unit.name }} — {{ unit.province }}/{{ unit.municipality }}</option>
-        {% endfor %}
-      </select>
-    </div>
-    <button type="submit" class="btn">Submeter pedido</button>
-  </form>
-</section>
+<div class="mw-auth-container">
+  <section class="mw-card">
+    {{ ui.page_header("Solicitar conta de Profissional de Saúde", "O acesso às funcionalidades clínicas ficará activo após verificação pela administração.") }}
+
+    {% if error %}
+      {{ ui.alert(error, "danger", "prof-reg-error") }}
+    {% endif %}
+
+    <form method="post" action="/auth/register/professional">
+      <div class="mb-3">
+        <label class="form-label" for="full_name">Nome completo</label>
+        <input id="full_name" name="full_name" type="text" class="form-control" required value="{{ form_data.get('full_name', '') }}">
+      </div>
+      <div class="mb-3">
+        <label class="form-label" for="phone">Telefone angolano (+244XXXXXXXXX)</label>
+        <input id="phone" name="phone" type="tel" class="form-control" required value="{{ form_data.get('phone', '') }}">
+      </div>
+      <div class="mb-3">
+        <label class="form-label" for="email">Email institucional (opcional)</label>
+        <input id="email" name="email" type="email" class="form-control" value="{{ form_data.get('email', '') }}">
+      </div>
+      <div class="mb-3">
+        <label class="form-label" for="password">Palavra-passe</label>
+        <div class="mw-pw-wrap">
+          <input id="password" name="password" type="password" class="form-control" required autocomplete="new-password">
+          <button type="button" class="btn btn-outline-secondary" data-toggle-password="password" aria-pressed="false">Mostrar</button>
+        </div>
+      </div>
+      <div class="mb-3">
+        <label class="form-label" for="license_number">Número de cédula profissional</label>
+        <input id="license_number" name="license_number" type="text" class="form-control" required value="{{ form_data.get('license_number', '') }}">
+      </div>
+      <div class="mb-3">
+        <label class="form-label" for="specialty">Especialidade</label>
+        <input id="specialty" name="specialty" type="text" class="form-control" required value="{{ form_data.get('specialty', '') }}">
+      </div>
+      <div class="mb-4">
+        <label class="form-label" for="health_unit_id">Unidade sanitária</label>
+        <select id="health_unit_id" name="health_unit_id" class="form-select" required>
+          <option value="">Seleccione uma unidade sanitária</option>
+          {% for unit in health_units %}
+            <option value="{{ unit.id }}" {% if form_data.get('health_unit_id')|string == unit.id|string %}selected{% endif %}>{{ unit.name }} — {{ unit.province }}/{{ unit.municipality }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="d-grid">
+        <button type="submit" class="btn btn-primary">Submeter pedido</button>
+      </div>
+    </form>
+
+    <hr class="my-4">
+    <p class="mw-text-secondary mb-0">Já tem conta? <a href="/auth/login">Iniciar sessão</a>.</p>
+  </section>
+</div>
 {% endblock %}

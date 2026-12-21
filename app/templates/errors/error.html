@@ -1,0 +1,19 @@
+{% extends "layouts/public.html" %}
+{% import "components/ui.html" as ui %}
+
+{% block title %}{{ error_title }} — {{ app_name }}{% endblock %}
+
+{% block content %}
+<div class="mw-auth-container">
+  <section class="mw-card">
+    <div class="mb-3">{{ ui.badge("Código " ~ status_code, "danger", "warning") }}</div>
+    <h1>{{ error_title }}</h1>
+    <p class="mb-2">{{ error_description }}</p>
+    <p class="mw-text-secondary mb-4">{{ error_next_step }}</p>
+    <div class="d-flex flex-wrap gap-2">
+      <a class="btn btn-primary" href="/">Ir para a página inicial</a>
+      <a class="btn btn-outline-secondary" href="/auth/login">Iniciar sessão</a>
+    </div>
+  </section>
+</div>
+{% endblock %}
