@@ -1,6 +1,7 @@
 from contextlib import asynccontextmanager
 import logging
 from pathlib import Path
+import re
 from fastapi import FastAPI, HTTPException, Request, Response
 from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
@@ -32,6 +33,8 @@ BASELINE_CSP = (
     "frame-ancestors 'none'; "
     "base-uri 'self'"
 )
+
+CONSULTATION_ROOM_PATH_RE = re.compile(r"^/(?:professional/)?appointments/\d+$")
 
 NO_STORE_PREFIXES = (
     "/api/",
@@ -68,6 +71,17 @@ FRIENDLY_ERROR_MESSAGES = {
 }
 
 
+def build_consultation_csp() -> str:
+    """Constrói CSP com frame-src restrito exclusivamente às rotas de sala de teleconsulta (Aditamento ADR-006)."""
+    if not settings.video_embed_enabled:
+        return BASELINE_CSP
+    embed_origins = [f"https://{domain}" for domain in settings.embeddable_video_domain_list]
+    if not embed_origins:
+        return BASELINE_CSP
+    frame_src = " ".join(["'self'", *embed_origins])
+    return f"{BASELINE_CSP}; frame-src {frame_src}"
+
+
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
     configure_logging(debug=settings.debug)
@@ -100,7 +114,12 @@ def create_app() -> FastAPI:
 
         is_debug_docs = settings.debug and request.url.path in {"/docs", "/openapi.json"}
         if not is_debug_docs:
-            response.headers.setdefault("Content-Security-Policy", BASELINE_CSP)
+            csp_policy = (
+                build_consultation_csp()
+                if CONSULTATION_ROOM_PATH_RE.match(request.url.path)
+                else BASELINE_CSP
+            )
+            response.headers.setdefault("Content-Security-Policy", csp_policy)
 
         if request.url.path.startswith(NO_STORE_PREFIXES):
             response.headers.setdefault("Cache-Control", "no-store, private")

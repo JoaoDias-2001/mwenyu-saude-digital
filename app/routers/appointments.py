@@ -204,6 +204,7 @@ def _build_detail_context(
 ) -> dict[str, Any]:
     actor = session.user
     accessible_video_url = TelemedicineService.get_accessible_video_url(appointment, actor)
+    embeddable_video_url = TelemedicineService.get_embeddable_video_url(appointment, actor)
     messages = AppointmentRepository.list_messages_for_appointment(db, appointment.id)
     can_reschedule = appointment.status in {"REQUESTED", "CONFIRMED"}
     reschedule_slots = (
@@ -220,6 +221,8 @@ def _build_detail_context(
         "status_meta": STATUS_META_PT,
         "type_labels": CONSULTATION_TYPE_LABELS,
         "accessible_video_url": accessible_video_url,
+        "embeddable_video_url": embeddable_video_url,
+        "embeddable_video_domains": settings.embeddable_video_domain_list,
         "messages": messages,
         "can_send_messages": can_send_messages,
         "can_cancel": can_cancel,

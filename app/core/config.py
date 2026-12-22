@@ -40,11 +40,13 @@ class Settings(BaseSettings):
     qr_default_ttl_hours: int = Field(default=24, ge=1, le=168)
     qr_allow_third_party_pin: bool = Field(default=False)
 
-    # Política de Videoconferência Externa (PV-05 / ADR-006)
+    # Política de Videoconferência e Agendamento (PV-05 / ADR-006 + Aditamento CP05)
     allowed_video_domains: str = Field(
         default="meet.jit.si,meet.google.com,teams.microsoft.com,zoom.us"
     )
     default_video_provider_host: str = Field(default="meet.jit.si")
+    video_embed_enabled: bool = Field(default=True)
+    embeddable_video_domains: str = Field(default="meet.jit.si")
     appointment_timezone: str = Field(default="Africa/Luanda")
     appointment_default_duration_minutes: int = Field(default=30, ge=15, le=120)
 
@@ -67,10 +69,21 @@ class Settings(BaseSettings):
     def allowed_video_domain_list(self) -> list[str]:
         """Devolve a lista normalizada de domínios autorizados para teleconsulta."""
         return [
-            domain.strip().lower()
+            domain.strip().lower().rstrip(".")
             for domain in self.allowed_video_domains.split(",")
             if domain.strip()
         ]
+
+    @property
+    def embeddable_video_domain_list(self) -> list[str]:
+        """Devolve apenas domínios autorizados para incorporação em iframe (subconjunto da lista branca)."""
+        allowed = set(self.allowed_video_domain_list)
+        result: list[str] = []
+        for domain in self.embeddable_video_domains.split(","):
+            clean = domain.strip().lower().rstrip(".")
+            if clean and clean in allowed and clean not in result:
+                result.append(clean)
+        return result
 
 
 @lru_cache

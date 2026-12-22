@@ -34,7 +34,7 @@ class ValidatedVideoLink:
 
 
 class TelemedicineService:
-    """Validação estrita e gestão segura de ligações externas de videoconferência (ADR-006)."""
+    """Validação estrita e gestão segura de ligações de videoconferência (ADR-006 + Aditamento CP05)."""
 
     @staticmethod
     def _normalized_allowed_domains() -> list[str]:
@@ -156,6 +156,17 @@ class TelemedicineService:
         return False
 
     @classmethod
+    def is_embeddable_domain(cls, domain: str | None) -> bool:
+        """Verifica se o domínio é autorizado para incorporação em iframe (subconjunto de ALLOWED_VIDEO_DOMAINS)."""
+        if not settings.video_embed_enabled or not domain:
+            return False
+        clean_domain = domain.strip().lower().rstrip(".")
+        for embed_allowed in settings.embeddable_video_domain_list:
+            if clean_domain == embed_allowed or clean_domain.endswith(f".{embed_allowed}"):
+                return True
+        return False
+
+    @classmethod
     def get_accessible_video_url(
         cls,
         appointment: Appointment,
@@ -169,6 +180,24 @@ class TelemedicineService:
         if appointment.video_unavailable or not appointment.video_meeting_url:
             return None
         return appointment.video_meeting_url
+
+    @classmethod
+    def get_embeddable_video_url(
+        cls,
+        appointment: Appointment,
+        actor: User,
+    ) -> str | None:
+        """Devolve a URL para incorporação segura em iframe apenas para domínios compatíveis (Aditamento ADR-006)."""
+        accessible_url = cls.get_accessible_video_url(appointment, actor)
+        if not accessible_url:
+            return None
+        try:
+            validated = cls.validate_video_url(accessible_url)
+        except ValidationDomainError:
+            return None
+        if not cls.is_embeddable_domain(validated.provider_domain):
+            return None
+        return validated.normalized_url
 
     @classmethod
     def update_appointment_video_link(

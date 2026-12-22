@@ -509,3 +509,83 @@ def test_http_professional_lifecycle_video_unavailable_and_triage_link(client, d
     assert done.status == "COMPLETED"
     assert done.triage_session_id == triage_a.id
     assert done.professional_observations == "Acompanhamento concluído por mensagens."
+
+
+def test_http_embedded_jitsi_iframe_scoped_csp_and_external_fallback(client, db_session):
+    """Aditamento ADR-006: Jitsi incorpora em iframe com CSP escopada; Google Meet usa apenas abertura externa; cancelada remove iframe."""
+    actors = _seed_http_actors(db_session)
+    target_day = _future_luanda_day(7)
+
+    AppointmentService.create_availability(
+        db_session,
+        actor=actors["prof_a"],
+        data=AvailabilityCreateInput(
+            starts_at=datetime.combine(target_day, datetime.min.time().replace(hour=16)),
+            ends_at=datetime.combine(target_day, datetime.min.time().replace(hour=17)),
+            slot_duration_minutes=30,
+        ),
+    )
+    slots = AppointmentService.get_available_slots(
+        db_session,
+        professional_id=actors["prof_a"].professional_profile.id,
+        target_date_luanda=target_day,
+    )
+
+    csrf_pat = _login(client, "+244932000001")
+    res_book = client.post(
+        "/appointments/new",
+        data={
+            "csrf_token": csrf_pat,
+            "professional_id": str(actors["prof_a"].professional_profile.id),
+            "scheduled_start_at": slots[0].starts_at_utc.isoformat(),
+            "consultation_type": "TELECONSULTA",
+        },
+        follow_redirects=False,
+    )
+    apt_id = int(res_book.headers["location"].split("/appointments/")[1].split("?")[0])
+
+    # Confirmar gera Jitsi Meet automaticamente (domínio incorporável)
+    csrf_prof = _login(client, "+244932000003")
+    assert client.post(
+        f"/professional/appointments/{apt_id}/confirm",
+        data={"csrf_token": csrf_prof},
+        follow_redirects=False,
+    ).status_code == 303
+
+    # Profissional vê iframe integrado + CSP escopada com frame-src https://meet.jit.si
+    res_prof_room = client.get(f"/professional/appointments/{apt_id}")
+    assert res_prof_room.status_code == 200
+    assert "<iframe" in res_prof_room.text
+    assert 'referrerpolicy="no-referrer"' in res_prof_room.text
+    assert 'target="_blank"' in res_prof_room.text
+    assert 'rel="noopener noreferrer"' in res_prof_room.text
+    assert "frame-src 'self' https://meet.jit.si" in res_prof_room.headers.get("content-security-policy", "")
+
+    # Página fora da sala de consulta (ex.: /profile) mantém CSP sem frame-src
+    res_profile = client.get("/profile")
+    assert "frame-src" not in res_profile.headers.get("content-security-policy", "")
+
+    # Paciente também vê iframe integrado da sala Jitsi
+    _login(client, "+244932000001")
+    res_pat_room = client.get(f"/appointments/{apt_id}")
+    assert res_pat_room.status_code == 200
+    assert "<iframe" in res_pat_room.text
+    assert "frame-src 'self' https://meet.jit.si" in res_pat_room.headers.get("content-security-policy", "")
+
+    # Alterar para Google Meet (autorizado mas não incorporável) -> remove iframe e mantém botão externo seguro
+    csrf_prof = _login(client, "+244932000003")
+    assert client.post(
+        f"/professional/appointments/{apt_id}/video-link",
+        data={
+            "csrf_token": csrf_prof,
+            "video_meeting_url": "https://meet.google.com/xyz-abcd-efg",
+        },
+        follow_redirects=False,
+    ).status_code == 303
+
+    _login(client, "+244932000001")
+    res_pat_gmeet = client.get(f"/appointments/{apt_id}")
+    assert "<iframe" not in res_pat_gmeet.text
+    assert "https://meet.google.com/xyz-abcd-efg" in res_pat_gmeet.text
+    assert 'target="_blank"' in res_pat_gmeet.text
+    assert 'rel="noopener noreferrer"' in res_pat_gmeet.text

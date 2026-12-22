@@ -63,10 +63,41 @@
   </dl>
 
   <div class="p-3 bg-light rounded border">
-    <h3 class="h6 fw-bold mb-2">Videoconferência Externa</h3>
+    <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-2">
+      <h3 class="h6 fw-bold mb-0">Sala de Videoconferência</h3>
+      {% if accessible_video_url %}
+        {{ ui.badge("Fornecedor: " ~ (appointment.video_provider or "Validado"), "secondary", "shield") }}
+      {% endif %}
+    </div>
     {% if accessible_video_url %}
-      <p class="small mw-text-secondary mb-2">{{ video_privacy_notice }}</p>
-      <div class="d-flex flex-wrap align-items-center gap-2">
+      <p class="small mw-text-secondary mb-3">{{ video_privacy_notice }}</p>
+      {% if embeddable_video_url %}
+        <div class="ratio ratio-16x9 border rounded overflow-hidden bg-dark mb-3">
+          <iframe
+            src="{{ embeddable_video_url }}"
+            title="Sala de videoconferência da consulta {{ appointment.appointment_code }}"
+            allow="camera; microphone; fullscreen; display-capture"
+            referrerpolicy="no-referrer"
+            loading="lazy"
+          ></iframe>
+        </div>
+        <div class="d-flex flex-wrap align-items-center justify-content-between gap-2">
+          <span class="small mw-text-secondary">
+            Caso o vídeo não carregue nesta janela ou prefira ecrã inteiro, utilize a abertura alternativa.
+          </span>
+          <a
+            href="{{ accessible_video_url }}"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="btn btn-outline-primary btn-sm"
+          >
+            Abrir videoconferência em nova aba
+          </a>
+        </div>
+      {% else %}
+        <p class="small mw-text-secondary mb-2">
+          Este fornecedor ({{ appointment.video_provider }}) requer abertura em separador dedicado.
+        </p>
         <a
           href="{{ accessible_video_url }}"
           target="_blank"
@@ -75,12 +106,11 @@
         >
           Abrir videoconferência externa
         </a>
-        {{ ui.badge("Fornecedor: " ~ (appointment.video_provider or "Validado"), "secondary", "shield") }}
-      </div>
+      {% endif %}
     {% elif appointment.video_unavailable %}
       {{ ui.alert("A ligação de videoconferência foi sinalizada como indisponível. Utilize as mensagens assíncronas abaixo para continuar a comunicação.", "offline") }}
     {% elif appointment.status == "REQUESTED" %}
-      <p class="small mw-text-secondary mb-0">A ligação de videoconferência será disponibilizada assim que o profissional confirmar a consulta.</p>
+      <p class="small mw-text-secondary mb-0">A sala de videoconferência será disponibilizada assim que o profissional confirmar a consulta.</p>
     {% else %}
       <p class="small mw-text-secondary mb-0">Não existe ligação de videoconferência activa para esta consulta.</p>
     {% endif %}

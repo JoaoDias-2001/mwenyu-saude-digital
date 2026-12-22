@@ -52,6 +52,13 @@ O módulo segue estritamente a separação em 3 camadas do monólito modular Fas
 * **Abertura segura:** Todas as ligações externas abrem em nova aba com `target="_blank" rel="noopener noreferrer"`, sem `iframe`.
 * **Controlo de acesso:** Apenas o profissional verificado atribuído pode definir/alterar a ligação; apenas os participantes autorizados visualizam o link, e exclusivamente nos estados `CONFIRMED` e `IN_PROGRESS` (nunca em consultas canceladas, concluídas ou quando `video_unavailable=True`).
 
+
+### Aditamento Formal ADR-006 — Incorporação Controlada de Videoconferência em `<iframe>`
+* **Motivação UX:** Evitar quebra de contexto durante a teleconsulta mantendo paciente e profissional dentro da página da consulta (junto ao resumo operacional e às mensagens assíncronas).
+* **Restrição de Segurança (CSP Escopada):** A directiva `frame-src` **não** é relaxada globalmente; é aplicada exclusivamente nas rotas de detalhe de consulta (`/appointments/{id}` e `/professional/appointments/{id}`), limitada à intersecção `EMBEDDABLE_VIDEO_DOMAINS ∩ ALLOWED_VIDEO_DOMAINS` (por omissão `https://meet.jit.si`, preparável para instância institucional Jitsi auto-alojada).
+* **Isolamento e Privacidade:** O `<iframe>` é renderizado apenas para participantes autorizados em estado `CONFIRMED` ou `IN_PROGRESS` (com `video_unavailable=False`), usa `referrerpolicy="no-referrer"`, `allow="camera; microphone; fullscreen; display-capture"` e nunca altera `frame-ancestors 'none'`.
+* **Fallback Multi-Fornecedor:** Fornecedores que bloqueiam incorporação (`meet.google.com`, `teams.microsoft.com`, `zoom.us`) abrem automaticamente em separador dedicado com `target="_blank" rel="noopener noreferrer"`, que também se mantém disponível como botão alternativo para salas Jitsi.
+
 ---
 
 ## 5. Matriz de Rastreabilidade e Critérios de Aceitação (CP05)

@@ -83,11 +83,30 @@
         rel="noopener noreferrer"
         class="btn btn-outline-primary"
       >
-        Abrir videoconferência externa
+        {% if embeddable_video_url %}Abrir vídeo em nova aba{% else %}Abrir videoconferência externa{% endif %}
       </a>
     {% endif %}
   </div>
 </section>
+
+{% if embeddable_video_url %}
+  <section class="mw-card mb-4">
+    <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-2">
+      <h2 class="h3 mb-0">Sala de Videoconferência Integrada</h2>
+      {{ ui.badge("Fornecedor: " ~ (appointment.video_provider or "Jitsi"), "secondary", "shield") }}
+    </div>
+    <p class="small mw-text-secondary mb-3">{{ video_privacy_notice }}</p>
+    <div class="ratio ratio-16x9 border rounded overflow-hidden bg-dark">
+      <iframe
+        src="{{ embeddable_video_url }}"
+        title="Sala de videoconferência profissional da consulta {{ appointment.appointment_code }}"
+        allow="camera; microphone; fullscreen; display-capture"
+        referrerpolicy="no-referrer"
+        loading="lazy"
+      ></iframe>
+    </div>
+  </section>
+{% endif %}
 
 <div class="row row-cols-1 row-cols-lg-2 g-3 mb-4">
   <div class="col">
