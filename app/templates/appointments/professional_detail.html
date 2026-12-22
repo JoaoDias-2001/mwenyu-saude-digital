@@ -1,0 +1,212 @@
+{% extends "layouts/app.html" %}
+{% import "components/ui.html" as ui %}
+
+{% block title %}Gerir Consulta {{ appointment.appointment_code }} — {{ app_name }}{% endblock %}
+
+{% block content %}
+{{ ui.page_header(
+  "Consulta " ~ appointment.appointment_code,
+  "Paciente: " ~ appointment.patient.user.full_name ~ " (" ~ appointment.patient.patient_code ~ ") — " ~ (appointment.scheduled_start_at|luanda_dt) ~ " (Luanda)",
+  ui_state.label,
+  ui_state.variant
+) }}
+
+{% if error_message %}
+  {{ ui.alert(error_message, "danger") }}
+{% endif %}
+{% if success_message %}
+  {{ ui.alert(success_message, "success") }}
+{% endif %}
+
+<section class="mw-card mb-4">
+  <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+    <h2 class="h3 mb-0">Resumo Operacional e Ciclo de Vida</h2>
+    {{ ui.badge(ui_state.label, ui_state.variant, ui_state.icon) }}
+  </div>
+
+  <dl class="row small mb-3">
+    <dt class="col-12 col-md-4 mw-text-secondary">Paciente</dt>
+    <dd class="col-12 col-md-8">{{ appointment.patient.user.full_name }} (<code>{{ appointment.patient.patient_code }}</code>)</dd>
+
+    <dt class="col-12 col-md-4 mw-text-secondary">Horário (Africa/Luanda)</dt>
+    <dd class="col-12 col-md-8">
+      {{ appointment.scheduled_start_at|luanda_dt }} – {{ appointment.scheduled_end_at|luanda_time }}
+      ({{ appointment.duration_minutes }} min)
+    </dd>
+
+    <dt class="col-12 col-md-4 mw-text-secondary">Tipo de consulta</dt>
+    <dd class="col-12 col-md-8">{{ type_labels.get(appointment.consultation_type, appointment.consultation_type) }}</dd>
+
+    {% if appointment.reason_summary %}
+      <dt class="col-12 col-md-4 mw-text-secondary">Motivo indicado</dt>
+      <dd class="col-12 col-md-8">{{ appointment.reason_summary }}</dd>
+    {% endif %}
+
+    {% if appointment.triage_session_id %}
+      <dt class="col-12 col-md-4 mw-text-secondary">Triagem anterior</dt>
+      <dd class="col-12 col-md-8">
+        <a href="/professional/triages/{{ appointment.triage_session_id }}">Consultar Triagem #{{ appointment.triage_session_id }}</a>
+      </dd>
+    {% endif %}
+  </dl>
+
+  <div class="d-flex flex-wrap gap-2">
+    {% if appointment.status == "REQUESTED" %}
+      <form method="post" action="/professional/appointments/{{ appointment.id }}/confirm" class="mw-inline-form">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        <button type="submit" class="btn btn-primary">Confirmar consulta (gerar sala Jitsi)</button>
+      </form>
+    {% endif %}
+
+    {% if appointment.status == "CONFIRMED" %}
+      <form method="post" action="/professional/appointments/{{ appointment.id }}/start" class="mw-inline-form">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        <button type="submit" class="btn btn-primary">Iniciar teleconsulta</button>
+      </form>
+      <form method="post" action="/professional/appointments/{{ appointment.id }}/no-show" class="mw-inline-form">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        <button type="submit" class="btn btn-outline-danger">Marcar não comparência</button>
+      </form>
+    {% endif %}
+
+    {% if appointment.status == "IN_PROGRESS" %}
+      <form method="post" action="/professional/appointments/{{ appointment.id }}/complete" class="mw-inline-form">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        <button type="submit" class="btn btn-primary">Concluir consulta</button>
+      </form>
+    {% endif %}
+
+    {% if accessible_video_url %}
+      <a
+        href="{{ accessible_video_url }}"
+        target="_blank"
+        rel="noopener noreferrer"
+        class="btn btn-outline-primary"
+      >
+        Abrir videoconferência externa
+      </a>
+    {% endif %}
+  </div>
+</section>
+
+<div class="row row-cols-1 row-cols-lg-2 g-3 mb-4">
+  <div class="col">
+    <section class="mw-card h-100">
+      <h2 class="h3 mb-2">Videoconferência Externa (ADR-006)</h2>
+      <p class="small mw-text-secondary mb-2">
+        Domínios autorizados: <code>{{ allowed_video_domains|join(", ") }}</code>. Apenas ligações seguras HTTPS.
+      </p>
+
+      {% if appointment.status in ["REQUESTED", "CONFIRMED", "IN_PROGRESS"] %}
+        <form method="post" action="/professional/appointments/{{ appointment.id }}/video-link">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+          <div class="mb-3">
+            <label for="video_meeting_url" class="form-label">Ligação HTTPS da sala</label>
+            <input
+              id="video_meeting_url"
+              name="video_meeting_url"
+              type="url"
+              maxlength="500"
+              class="form-control"
+              value="{{ appointment.video_meeting_url or '' }}"
+              placeholder="{{ video_url_placeholder }}"
+            >
+          </div>
+          <div class="form-check mb-2">
+            <input id="generate_default" name="generate_default" type="checkbox" value="1" class="form-check-input">
+            <label for="generate_default" class="form-check-label">Gerar nova sala Jitsi Meet automaticamente</label>
+          </div>
+          <div class="form-check mb-3">
+            <input id="video_unavailable" name="video_unavailable" type="checkbox" value="1" class="form-check-input" {% if appointment.video_unavailable %}checked{% endif %}>
+            <label for="video_unavailable" class="form-check-label">Sinalizar videoconferência indisponível (usar mensagens assíncronas)</label>
+          </div>
+          <button type="submit" class="btn btn-outline-primary">Guardar configuração de vídeo</button>
+        </form>
+      {% else %}
+        <p class="small mw-text-secondary mb-0">A ligação de vídeo não pode ser alterada neste estado da consulta.</p>
+      {% endif %}
+    </section>
+  </div>
+
+  <div class="col">
+    <section class="mw-card h-100">
+      <h2 class="h3 mb-2">Observações Operacionais do Profissional</h2>
+      {% if appointment.status not in ["CANCELLED", "RESCHEDULED"] %}
+        <form method="post" action="/professional/appointments/{{ appointment.id }}/observations">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+          <div class="mb-3">
+            <label for="professional_observations" class="form-label">Notas de acompanhamento (não substitui prontuário clínico)</label>
+            <textarea
+              id="professional_observations"
+              name="professional_observations"
+              rows="4"
+              maxlength="4000"
+              class="form-control"
+            >{{ appointment.professional_observations or '' }}</textarea>
+          </div>
+          <button type="submit" class="btn btn-outline-primary">Guardar observações</button>
+        </form>
+      {% else %}
+        <p class="small mw-text-secondary mb-0">{{ appointment.professional_observations or "Sem observações registadas." }}</p>
+      {% endif %}
+    </section>
+  </div>
+</div>
+
+<section class="mw-card mb-4">
+  <h2 class="h3 mb-3">Comunicação Assíncrona da Consulta</h2>
+  {% include "appointments/partials/messages_thread.html" %}
+</section>
+
+{% if can_reschedule or can_cancel %}
+  <div class="row row-cols-1 row-cols-lg-2 g-3 mb-4">
+    {% if can_reschedule %}
+      <div class="col">
+        <section class="mw-card h-100">
+          <h2 class="h3 mb-2">Reagendar Consulta</h2>
+          {% if reschedule_slots %}
+            <form method="post" action="/professional/appointments/{{ appointment.id }}/reschedule">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+              <div class="mb-3">
+                <label for="prof_new_slot" class="form-label">Novo horário livre (Luanda)</label>
+                <select id="prof_new_slot" name="new_scheduled_start_at" class="form-select" required>
+                  {% for slot in reschedule_slots %}
+                    <option value="{{ slot.starts_at_utc.isoformat() }}">
+                      {{ slot.starts_at_luanda.strftime("%d/%m/%Y %H:%M") }} – {{ slot.ends_at_luanda.strftime("%H:%M") }}
+                    </option>
+                  {% endfor %}
+                </select>
+              </div>
+              <div class="mb-3">
+                <label for="prof_reschedule_reason" class="form-label">Motivo (opcional)</label>
+                <input id="prof_reschedule_reason" name="reason" type="text" maxlength="255" class="form-control">
+              </div>
+              <button type="submit" class="btn btn-outline-primary">Confirmar reagendamento</button>
+            </form>
+          {% else %}
+            <p class="small mw-text-secondary mb-0">Configure novos períodos disponíveis para poder reagendar.</p>
+          {% endif %}
+        </section>
+      </div>
+    {% endif %}
+
+    {% if can_cancel %}
+      <div class="col">
+        <section class="mw-card h-100">
+          <h2 class="h3 mb-2">Cancelar Consulta</h2>
+          <form method="post" action="/professional/appointments/{{ appointment.id }}/cancel">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+            <div class="mb-3">
+              <label for="prof_cancel_reason" class="form-label">Motivo do cancelamento</label>
+              <input id="prof_cancel_reason" name="cancellation_reason" type="text" maxlength="255" class="form-control">
+            </div>
+            <button type="submit" class="btn btn-outline-danger">Cancelar consulta</button>
+          </form>
+        </section>
+      </div>
+    {% endif %}
+  </div>
+{% endif %}
+
+<a class="btn btn-outline-secondary" href="/professional/appointments">Voltar à agenda de consultas</a>
+{% endblock %}

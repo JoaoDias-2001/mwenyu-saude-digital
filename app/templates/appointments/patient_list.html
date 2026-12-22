@@ -1,0 +1,81 @@
+{% extends "layouts/app.html" %}
+{% import "components/ui.html" as ui %}
+
+{% block title %}{% if is_history_view %}Histórico de Consultas{% else %}Minhas Teleconsultas{% endif %} — {{ app_name }}{% endblock %}
+
+{% block content %}
+{{ ui.page_header(
+  "Histórico de Consultas" if is_history_view else "Minhas Teleconsultas",
+  "Todos os horários apresentados em hora de Luanda (Africa/Luanda)."
+) }}
+
+<div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+  <div class="d-flex flex-wrap gap-2">
+    <a class="btn btn-primary" href="/appointments/new">Agendar nova consulta</a>
+    {% if is_history_view %}
+      <a class="btn btn-outline-secondary" href="/appointments">Ver consultas activas</a>
+    {% else %}
+      <a class="btn btn-outline-secondary" href="/appointments/history">Ver histórico completo</a>
+    {% endif %}
+  </div>
+
+  {% if is_history_view %}
+    <form method="get" action="/appointments/history" class="d-flex flex-wrap align-items-end gap-2">
+      <div>
+        <label for="status_filter" class="form-label small mb-1">Filtrar por estado</label>
+        <select id="status_filter" name="status_filter" class="form-select">
+          <option value="">Todos os estados</option>
+          {% for code, meta in status_meta.items() %}
+            <option value="{{ code }}" {% if selected_status == code %}selected{% endif %}>{{ meta[0] }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <button type="submit" class="btn btn-outline-primary">Filtrar</button>
+    </form>
+  {% endif %}
+</div>
+
+{% if appointments %}
+  <section class="mw-card">
+    <div class="table-responsive">
+      <table class="table mw-table">
+        <thead>
+          <tr>
+            <th scope="col">Código</th>
+            <th scope="col">Data e Hora (Luanda)</th>
+            <th scope="col">Profissional</th>
+            <th scope="col">Tipo</th>
+            <th scope="col">Estado</th>
+            <th scope="col">Acção</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for apt in appointments %}
+            {% set st = status_meta.get(apt.status, (apt.status, 'secondary', 'info')) %}
+            <tr>
+              <td><code>{{ apt.appointment_code }}</code></td>
+              <td>{{ apt.scheduled_start_at|luanda_dt }}</td>
+              <td>
+                <div class="fw-semibold">{{ apt.professional.user.full_name }}</div>
+                <div class="small mw-text-secondary">{{ apt.professional.specialty }}</div>
+              </td>
+              <td>{{ type_labels.get(apt.consultation_type, apt.consultation_type) }}</td>
+              <td>{{ ui.badge(st[0], st[1], st[2]) }}</td>
+              <td>
+                <a class="btn btn-outline-primary btn-sm" href="/appointments/{{ apt.id }}">Abrir consulta</a>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+{% else %}
+  {{ ui.empty_state(
+    "Sem consultas registadas nesta vista",
+    "Pode consultar os horários disponíveis de profissionais verificados e solicitar uma teleconsulta.",
+    "Agendar nova consulta",
+    "/appointments/new"
+  ) }}
+{% endif %}
+{% endblock %}

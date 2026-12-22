@@ -136,9 +136,9 @@
   <a class="btn btn-primary" href="/triage/new">Iniciar nova triagem</a>
   <a class="btn btn-outline-secondary" href="/triage/history">Voltar ao histórico</a>
   {% if result and result.priority_level != "URGENTE" %}
-    <button type="button" class="btn btn-outline-primary" disabled aria-disabled="true">
-      Pedir teleconsulta com esta triagem (Disponível no CP05)
-    </button>
+    <a class="btn btn-outline-primary" href="/appointments/new?triage_session_id={{ triage_session.id }}">
+      Pedir teleconsulta com esta triagem
+    </a>
   {% endif %}
 </div>
 {% endblock %}

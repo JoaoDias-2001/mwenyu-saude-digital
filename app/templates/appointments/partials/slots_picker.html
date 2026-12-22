@@ -1,0 +1,36 @@
+{% import "components/ui.html" as ui %}
+
+<div id="slots-picker-region" aria-live="polite">
+  {% if not selected_professional_id %}
+    {{ ui.alert("Seleccione um profissional verificado para ver os horários disponíveis.", "info") }}
+  {% elif slots %}
+    <fieldset class="mb-3">
+      <legend class="form-label fw-semibold">Horários disponíveis (Hora de Luanda)</legend>
+      <div class="row row-cols-1 row-cols-sm-2 row-cols-lg-3 g-2">
+        {% for slot in slots %}
+          {% set slot_iso = slot.starts_at_utc.isoformat() %}
+          <div class="col">
+            <label class="mw-card d-flex align-items-center gap-2 p-3 mb-0">
+              <input
+                type="radio"
+                name="scheduled_start_at"
+                value="{{ slot_iso }}"
+                required
+                {% if selected_slot_iso == slot_iso or (not selected_slot_iso and loop.first) %}checked{% endif %}
+              >
+              <span>
+                <span class="d-block fw-semibold">{{ slot.starts_at_luanda.strftime("%d/%m/%Y") }}</span>
+                <span class="small mw-text-secondary">
+                  {{ slot.starts_at_luanda.strftime("%H:%M") }} – {{ slot.ends_at_luanda.strftime("%H:%M") }}
+                  ({{ slot.duration_minutes }} min)
+                </span>
+              </span>
+            </label>
+          </div>
+        {% endfor %}
+      </div>
+    </fieldset>
+  {% else %}
+    {{ ui.alert("Não existem horários livres para o profissional e data seleccionados. Escolha outra data ou outro profissional.", "warning") }}
+  {% endif %}
+</div>

@@ -11,6 +11,7 @@ from app.api.v1.health import router as health_router
 from app.core.config import settings
 from app.core.logging import configure_logging
 from app.routers.admin import router as admin_router
+from app.routers.appointments import router as appointments_router
 from app.routers.auth import router as auth_router
 from app.routers.profile import router as profile_router
 from app.routers.templates import render_template
@@ -40,6 +41,7 @@ NO_STORE_PREFIXES = (
     "/professional",
     "/admin",
     "/triage",
+    "/appointments",
 )
 
 FRIENDLY_ERROR_MESSAGES = {
@@ -152,6 +154,7 @@ def create_app() -> FastAPI:
     application.include_router(auth_router)
     application.include_router(profile_router)
     application.include_router(triage_router)
+    application.include_router(appointments_router)
     application.include_router(admin_router)
 
     return application

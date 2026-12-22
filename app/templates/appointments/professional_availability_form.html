@@ -1,0 +1,112 @@
+{% extends "layouts/app.html" %}
+{% import "components/ui.html" as ui %}
+
+{% block title %}{% if is_edit %}Editar Disponibilidade{% else %}Nova Disponibilidade{% endif %} — {{ app_name }}{% endblock %}
+
+{% block content %}
+{{ ui.page_header(
+  "Editar Período de Disponibilidade" if is_edit else "Novo Período de Disponibilidade",
+  "Todos os horários são interpretados no fuso Africa/Luanda e persistidos em UTC."
+) }}
+
+{% if error_message %}
+  {{ ui.alert(error_message, "danger") }}
+{% endif %}
+
+<section class="mw-card">
+  {% set form_action = ("/professional/availability/" ~ availability.id ~ "/edit") if is_edit else "/professional/availability/new" %}
+  <form method="post" action="{{ form_action }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+
+    <div class="row g-3 mb-3">
+      <div class="col-12 col-md-4">
+        <label for="availability_date" class="form-label">Data</label>
+        <input
+          id="availability_date"
+          name="availability_date"
+          type="date"
+          class="form-control"
+          value="{{ form_values.availability_date }}"
+          required
+        >
+      </div>
+      <div class="col-12 col-md-4">
+        <label for="start_time" class="form-label">Hora de início (Luanda)</label>
+        <input
+          id="start_time"
+          name="start_time"
+          type="time"
+          class="form-control"
+          value="{{ form_values.start_time }}"
+          required
+        >
+      </div>
+      <div class="col-12 col-md-4">
+        <label for="end_time" class="form-label">Hora de término (Luanda)</label>
+        <input
+          id="end_time"
+          name="end_time"
+          type="time"
+          class="form-control"
+          value="{{ form_values.end_time }}"
+          required
+        >
+      </div>
+    </div>
+
+    <div class="row g-3 mb-3">
+      <div class="col-12 col-md-4">
+        <label for="slot_duration_minutes" class="form-label">Duração por consulta (minutos)</label>
+        <input
+          id="slot_duration_minutes"
+          name="slot_duration_minutes"
+          type="number"
+          min="15"
+          max="120"
+          step="5"
+          class="form-control"
+          value="{{ form_values.slot_duration_minutes }}"
+          required
+        >
+        <div class="form-text">Valor provisório configurável (15 a 120 minutos).</div>
+      </div>
+
+      <div class="col-12 col-md-4">
+        <label for="health_unit_id" class="form-label">Unidade sanitária</label>
+        <select id="health_unit_id" name="health_unit_id" class="form-select">
+          <option value="">Unidade do perfil profissional</option>
+          {% for unit in health_units %}
+            <option value="{{ unit.id }}" {% if form_values.health_unit_id == unit.id %}selected{% endif %}>
+              {{ unit.name }} ({{ unit.province }})
+            </option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <div class="col-12 col-md-4">
+        <label for="notes" class="form-label">Notas operacionais (opcional)</label>
+        <input
+          id="notes"
+          name="notes"
+          type="text"
+          maxlength="255"
+          class="form-control"
+          value="{{ form_values.notes }}"
+        >
+      </div>
+    </div>
+
+    {% if is_edit %}
+      <div class="form-check mb-3">
+        <input id="is_active" name="is_active" type="checkbox" value="1" class="form-check-input" {% if form_values.is_active %}checked{% endif %}>
+        <label for="is_active" class="form-check-label">Período activo para marcações</label>
+      </div>
+    {% endif %}
+
+    <div class="d-flex flex-wrap gap-2">
+      <button type="submit" class="btn btn-primary">Guardar disponibilidade</button>
+      <a class="btn btn-outline-secondary" href="/professional/availability">Cancelar</a>
+    </div>
+  </form>
+</section>
+{% endblock %}

@@ -1,0 +1,82 @@
+{% extends "layouts/app.html" %}
+{% import "components/ui.html" as ui %}
+
+{% block title %}Minha Disponibilidade — {{ app_name }}{% endblock %}
+
+{% block content %}
+{{ ui.page_header(
+  "Gestão de Disponibilidade",
+  "Defina os períodos em que aceita marcações (hora local de Africa/Luanda)."
+) }}
+
+{% if success_message %}
+  {{ ui.alert(success_message, "success") }}
+{% endif %}
+{% if error_message %}
+  {{ ui.alert(error_message, "danger") }}
+{% endif %}
+
+<div class="d-flex flex-wrap gap-2 mb-3">
+  <a class="btn btn-primary" href="/professional/availability/new">Novo período disponível</a>
+  <a class="btn btn-outline-secondary" href="/professional/appointments">Ver consultas recebidas</a>
+</div>
+
+{% if availability_rows %}
+  <section class="mw-card">
+    <div class="table-responsive">
+      <table class="table mw-table">
+        <thead>
+          <tr>
+            <th scope="col">Início (Luanda)</th>
+            <th scope="col">Fim (Luanda)</th>
+            <th scope="col">Duração Slot</th>
+            <th scope="col">Unidade</th>
+            <th scope="col">Estado</th>
+            <th scope="col">Acções</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for row in availability_rows %}
+            {% set av = row.availability %}
+            <tr>
+              <td>{{ av.starts_at|luanda_dt }}</td>
+              <td>{{ av.ends_at|luanda_dt }}</td>
+              <td>{{ av.slot_duration_minutes }} min</td>
+              <td>{{ av.health_unit.name if av.health_unit else "—" }}</td>
+              <td>
+                {% if av.is_active %}
+                  {{ ui.badge("Activa", "success", "check") }}
+                {% else %}
+                  {{ ui.badge("Desactivada", "offline", "clock") }}
+                {% endif %}
+              </td>
+              <td>
+                <div class="d-flex flex-wrap gap-2">
+                  {% if not row.has_active %}
+                    <a class="btn btn-outline-primary btn-sm" href="/professional/availability/{{ av.id }}/edit">Editar</a>
+                  {% else %}
+                    <span class="small mw-text-secondary align-self-center">Com marcações activas</span>
+                  {% endif %}
+                  {% if av.is_active %}
+                    <form method="post" action="/professional/availability/{{ av.id }}/deactivate" class="mw-inline-form">
+                      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                      <button type="submit" class="btn btn-outline-danger btn-sm">Desactivar</button>
+                    </form>
+                  {% endif %}
+                </div>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+{% else %}
+  {{ ui.empty_state(
+    "Sem períodos de disponibilidade configurados",
+    "Adicione os seus períodos disponíveis para que os pacientes possam solicitar teleconsultas.",
+    "Criar primeiro período",
+    "/professional/availability/new"
+  ) }}
+{% endif %}
+{% endblock %}

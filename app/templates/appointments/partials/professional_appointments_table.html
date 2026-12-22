@@ -1,0 +1,45 @@
+{% import "components/ui.html" as ui %}
+
+<div id="professional-appointments-region" aria-live="polite">
+  {% if appointments %}
+    <div class="table-responsive">
+      <table class="table mw-table">
+        <thead>
+          <tr>
+            <th scope="col">Código</th>
+            <th scope="col">Data e Hora (Luanda)</th>
+            <th scope="col">Paciente</th>
+            <th scope="col">Tipo</th>
+            <th scope="col">Estado</th>
+            <th scope="col">Acção</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for apt in appointments %}
+            {% set st = status_meta.get(apt.status, (apt.status, 'secondary', 'info')) %}
+            <tr>
+              <td><code>{{ apt.appointment_code }}</code></td>
+              <td>{{ apt.scheduled_start_at|luanda_dt }}</td>
+              <td>
+                <div class="fw-semibold">{{ apt.patient.user.full_name }}</div>
+                <div class="small mw-text-secondary">{{ apt.patient.patient_code }}</div>
+              </td>
+              <td>{{ type_labels.get(apt.consultation_type, apt.consultation_type) }}</td>
+              <td>{{ ui.badge(st[0], st[1], st[2]) }}</td>
+              <td>
+                <a class="btn btn-outline-primary btn-sm" href="/professional/appointments/{{ apt.id }}">Gerir</a>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    {{ ui.empty_state(
+      "Sem consultas para o filtro seleccionado",
+      "As marcações solicitadas por pacientes na sua agenda aparecerão aqui.",
+      "Gerir disponibilidade",
+      "/professional/availability"
+    ) }}
+  {% endif %}
+</div>

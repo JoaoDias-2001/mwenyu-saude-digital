@@ -44,6 +44,9 @@ class Settings(BaseSettings):
     allowed_video_domains: str = Field(
         default="meet.jit.si,meet.google.com,teams.microsoft.com,zoom.us"
     )
+    default_video_provider_host: str = Field(default="meet.jit.si")
+    appointment_timezone: str = Field(default="Africa/Luanda")
+    appointment_default_duration_minutes: int = Field(default=30, ge=15, le=120)
 
     # Parâmetro técnico de supressão epidemiológica (valor definitivo pendente de PV-03)
     epidemio_suppression_threshold: int = Field(default=5, ge=1, le=50)

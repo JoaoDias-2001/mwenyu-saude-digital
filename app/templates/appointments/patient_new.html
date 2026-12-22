@@ -1,0 +1,154 @@
+{% extends "layouts/app.html" %}
+{% import "components/ui.html" as ui %}
+
+{% block title %}Pedir Teleconsulta — {{ app_name }}{% endblock %}
+
+{% block content %}
+{{ ui.page_header(
+  "Pedir Teleconsulta",
+  "Apenas profissionais de saúde verificados e activos são apresentados. Horários em Africa/Luanda."
+) }}
+
+{% if error_message %}
+  {{ ui.alert(error_message, "danger") }}
+{% endif %}
+
+{% if linked_triage %}
+  {{ ui.alert("Esta consulta será associada à sua Triagem #" ~ linked_triage.id ~ " (opcional).", "info") }}
+{% endif %}
+
+<section class="mw-card mb-4">
+  <h2 class="h3 mb-3">1. Filtrar Profissionais Disponíveis</h2>
+  <form method="get" action="/appointments/new" class="row g-3 align-items-end">
+    {% if triage_session_id %}
+      <input type="hidden" name="triage_session_id" value="{{ triage_session_id }}">
+    {% endif %}
+    <div class="col-12 col-md-4">
+      <label for="filter_health_unit_id" class="form-label">Unidade sanitária</label>
+      <select id="filter_health_unit_id" name="health_unit_id" class="form-select">
+        <option value="">Todas as unidades</option>
+        {% for unit in health_units %}
+          <option value="{{ unit.id }}" {% if selected_health_unit_id == unit.id %}selected{% endif %}>
+            {{ unit.name }} ({{ unit.province }})
+          </option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="col-12 col-md-4">
+      <label for="filter_specialty" class="form-label">Especialidade</label>
+      <input
+        id="filter_specialty"
+        name="specialty"
+        type="text"
+        class="form-control"
+        value="{{ selected_specialty }}"
+        placeholder="Ex.: Medicina Geral, Pediatria"
+      >
+    </div>
+    <div class="col-12 col-md-4">
+      <button type="submit" class="btn btn-outline-primary w-100">Pesquisar profissionais</button>
+    </div>
+  </form>
+</section>
+
+{% if professionals %}
+  <section class="mw-card">
+    <h2 class="h3 mb-3">2. Seleccionar Profissional, Data e Horário</h2>
+    <form method="post" action="/appointments/new">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <input type="hidden" name="client_operation_id" value="{{ client_operation_id }}">
+      {% if triage_session_id %}
+        <input type="hidden" name="triage_session_id" value="{{ triage_session_id }}">
+      {% endif %}
+
+      <div class="row g-3 mb-3">
+        <div class="col-12 col-md-6">
+          <label for="professional_id" class="form-label">Profissional de saúde verificado</label>
+          <select
+            id="professional_id"
+            name="professional_id"
+            class="form-select"
+            required
+            hx-get="/appointments/slots"
+            hx-target="#slots-picker-region"
+            hx-swap="outerHTML"
+            hx-include="#target_date"
+            hx-indicator="#slots-loading"
+          >
+            {% for prof in professionals %}
+              <option value="{{ prof.id }}" {% if selected_professional_id == prof.id %}selected{% endif %}>
+                {{ prof.user.full_name }} — {{ prof.specialty }}
+                {% if prof.health_unit %} ({{ prof.health_unit.name }}){% endif %}
+              </option>
+            {% endfor %}
+          </select>
+        </div>
+
+        <div class="col-12 col-md-4">
+          <label for="target_date" class="form-label">Filtrar por data (opcional)</label>
+          <input
+            id="target_date"
+            name="target_date"
+            type="date"
+            class="form-control"
+            value="{{ selected_date }}"
+            hx-get="/appointments/slots"
+            hx-target="#slots-picker-region"
+            hx-swap="outerHTML"
+            hx-include="#professional_id"
+            hx-indicator="#slots-loading"
+          >
+        </div>
+
+        <div class="col-12 col-md-2 d-flex align-items-end">
+          {{ ui.loading_indicator("slots-loading", "A actualizar...") }}
+        </div>
+      </div>
+
+      {% include "appointments/partials/slots_picker.html" %}
+
+      <div class="row g-3 mb-3">
+        <div class="col-12 col-md-6">
+          <label for="consultation_type" class="form-label">Tipo de consulta</label>
+          <select id="consultation_type" name="consultation_type" class="form-select" required>
+            {% for code, label in type_labels.items() %}
+              <option value="{{ code }}" {% if consultation_type == code %}selected{% endif %}>{{ label }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="col-12 col-md-6">
+          <label for="reason_summary" class="form-label">Motivo resumido (opcional)</label>
+          <input
+            id="reason_summary"
+            name="reason_summary"
+            type="text"
+            maxlength="255"
+            class="form-control"
+            value="{{ reason_summary }}"
+            placeholder="Breve descrição do motivo do acompanhamento"
+          >
+        </div>
+      </div>
+
+      <div class="mw-alert mw-alert-info mb-3" role="status">
+        <span class="mw-alert-icon">{{ ui.icon("info") }}</span>
+        <div>
+          <strong>Resumo operacional:</strong> A disponibilidade é novamente verificada no servidor no momento da submissão para impedir dupla marcação. Após o pedido, o profissional confirmará o horário e disponibilizará a ligação segura de videoconferência.
+        </div>
+      </div>
+
+      <div class="d-flex flex-wrap gap-2">
+        <button type="submit" class="btn btn-primary">Confirmar pedido de consulta</button>
+        <a class="btn btn-outline-secondary" href="/appointments">Cancelar e voltar</a>
+      </div>
+    </form>
+  </section>
+{% else %}
+  {{ ui.empty_state(
+    "Nenhum profissional verificado encontrado",
+    "Não existem profissionais verificados que correspondam aos filtros indicados ou ainda não há agendas publicadas.",
+    "Limpar filtros",
+    "/appointments/new"
+  ) }}
+{% endif %}
+{% endblock %}

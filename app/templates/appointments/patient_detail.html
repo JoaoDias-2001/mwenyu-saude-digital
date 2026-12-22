@@ -1,0 +1,154 @@
+{% extends "layouts/app.html" %}
+{% import "components/ui.html" as ui %}
+
+{% block title %}Consulta {{ appointment.appointment_code }} — {{ app_name }}{% endblock %}
+
+{% block content %}
+{{ ui.page_header(
+  "Consulta " ~ appointment.appointment_code,
+  "Horário local: " ~ (appointment.scheduled_start_at|luanda_dt) ~ " (Africa/Luanda)",
+  ui_state.label,
+  ui_state.variant
+) }}
+
+{% if error_message %}
+  {{ ui.alert(error_message, "danger") }}
+{% endif %}
+{% if success_message %}
+  {{ ui.alert(success_message, "success") }}
+{% endif %}
+
+<section class="mw-card mb-4">
+  <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+    <h2 class="h3 mb-0">Estado da Teleconsulta</h2>
+    {{ ui.badge(ui_state.label, ui_state.variant, ui_state.icon) }}
+  </div>
+
+  <p class="mb-3">{{ ui_state.hint }}</p>
+
+  <dl class="row small mb-3">
+    <dt class="col-12 col-md-4 mw-text-secondary">Profissional responsável</dt>
+    <dd class="col-12 col-md-8">
+      {{ appointment.professional.user.full_name }} ({{ appointment.professional.specialty }})
+    </dd>
+
+    <dt class="col-12 col-md-4 mw-text-secondary">Unidade sanitária</dt>
+    <dd class="col-12 col-md-8">{{ appointment.health_unit.name if appointment.health_unit else "—" }}</dd>
+
+    <dt class="col-12 col-md-4 mw-text-secondary">Início e fim (Luanda)</dt>
+    <dd class="col-12 col-md-8">
+      {{ appointment.scheduled_start_at|luanda_dt }} — {{ appointment.scheduled_end_at|luanda_time }}
+      ({{ appointment.duration_minutes }} min)
+    </dd>
+
+    <dt class="col-12 col-md-4 mw-text-secondary">Tipo de consulta</dt>
+    <dd class="col-12 col-md-8">{{ type_labels.get(appointment.consultation_type, appointment.consultation_type) }}</dd>
+
+    {% if appointment.reason_summary %}
+      <dt class="col-12 col-md-4 mw-text-secondary">Motivo indicado</dt>
+      <dd class="col-12 col-md-8">{{ appointment.reason_summary }}</dd>
+    {% endif %}
+
+    {% if appointment.triage_session_id %}
+      <dt class="col-12 col-md-4 mw-text-secondary">Triagem associada</dt>
+      <dd class="col-12 col-md-8">
+        <a href="/triage/{{ appointment.triage_session_id }}/result">Ver Triagem #{{ appointment.triage_session_id }}</a>
+      </dd>
+    {% endif %}
+
+    {% if appointment.rescheduled_from %}
+      <dt class="col-12 col-md-4 mw-text-secondary">Reagendada a partir de</dt>
+      <dd class="col-12 col-md-8"><code>{{ appointment.rescheduled_from.appointment_code }}</code></dd>
+    {% endif %}
+  </dl>
+
+  <div class="p-3 bg-light rounded border">
+    <h3 class="h6 fw-bold mb-2">Videoconferência Externa</h3>
+    {% if accessible_video_url %}
+      <p class="small mw-text-secondary mb-2">{{ video_privacy_notice }}</p>
+      <div class="d-flex flex-wrap align-items-center gap-2">
+        <a
+          href="{{ accessible_video_url }}"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="btn btn-primary"
+        >
+          Abrir videoconferência externa
+        </a>
+        {{ ui.badge("Fornecedor: " ~ (appointment.video_provider or "Validado"), "secondary", "shield") }}
+      </div>
+    {% elif appointment.video_unavailable %}
+      {{ ui.alert("A ligação de videoconferência foi sinalizada como indisponível. Utilize as mensagens assíncronas abaixo para continuar a comunicação.", "offline") }}
+    {% elif appointment.status == "REQUESTED" %}
+      <p class="small mw-text-secondary mb-0">A ligação de videoconferência será disponibilizada assim que o profissional confirmar a consulta.</p>
+    {% else %}
+      <p class="small mw-text-secondary mb-0">Não existe ligação de videoconferência activa para esta consulta.</p>
+    {% endif %}
+  </div>
+</section>
+
+<section class="mw-card mb-4">
+  <h2 class="h3 mb-3">Comunicação Assíncrona da Consulta</h2>
+  {% include "appointments/partials/messages_thread.html" %}
+</section>
+
+{% if can_reschedule or can_cancel %}
+  <div class="row row-cols-1 row-cols-lg-2 g-3 mb-4">
+    {% if can_reschedule %}
+      <div class="col">
+        <section class="mw-card h-100">
+          <h2 class="h3 mb-2">Reagendar Consulta</h2>
+          {% if reschedule_slots %}
+            <form method="post" action="/appointments/{{ appointment.id }}/reschedule">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+              <div class="mb-3">
+                <label for="new_scheduled_start_at" class="form-label">Novo horário disponível (Luanda)</label>
+                <select id="new_scheduled_start_at" name="new_scheduled_start_at" class="form-select" required>
+                  {% for slot in reschedule_slots %}
+                    <option value="{{ slot.starts_at_utc.isoformat() }}">
+                      {{ slot.starts_at_luanda.strftime("%d/%m/%Y %H:%M") }} – {{ slot.ends_at_luanda.strftime("%H:%M") }}
+                    </option>
+                  {% endfor %}
+                </select>
+              </div>
+              <div class="mb-3">
+                <label for="reschedule_reason" class="form-label">Motivo (opcional)</label>
+                <input id="reschedule_reason" name="reason" type="text" maxlength="255" class="form-control">
+              </div>
+              <button type="submit" class="btn btn-outline-primary">Confirmar reagendamento</button>
+            </form>
+          {% else %}
+            <p class="small mw-text-secondary mb-0">Não existem outros horários livres configurados pelo profissional neste momento.</p>
+          {% endif %}
+        </section>
+      </div>
+    {% endif %}
+
+    {% if can_cancel %}
+      <div class="col">
+        <section class="mw-card h-100">
+          <h2 class="h3 mb-2">Cancelar Consulta</h2>
+          <p class="small mw-text-secondary">O cancelamento liberta o horário na agenda do profissional e desactiva o acesso ao vídeo.</p>
+          <form method="post" action="/appointments/{{ appointment.id }}/cancel">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+            <div class="mb-3">
+              <label for="cancellation_reason" class="form-label">Motivo do cancelamento (opcional)</label>
+              <input id="cancellation_reason" name="cancellation_reason" type="text" maxlength="255" class="form-control">
+            </div>
+            <div class="form-check mb-3">
+              <input id="confirm_cancel" name="confirm_cancel" type="checkbox" value="1" class="form-check-input" required>
+              <label for="confirm_cancel" class="form-check-label">Confirmo que pretendo cancelar esta consulta.</label>
+            </div>
+            <button type="submit" class="btn btn-outline-danger">Cancelar consulta</button>
+          </form>
+        </section>
+      </div>
+    {% endif %}
+  </div>
+{% endif %}
+
+<div class="d-flex flex-wrap gap-2">
+  <a class="btn btn-outline-secondary" href="/appointments">Voltar às minhas consultas</a>
+  <a class="btn btn-outline-secondary" href="/appointments/history">Ver histórico completo</a>
+</div>
+{% endblock %}

@@ -1,0 +1,67 @@
+{% import "components/ui.html" as ui %}
+
+<div id="consultation-messages-region" aria-live="polite">
+  {% if show_thread_feedback and error_message %}
+    {{ ui.alert(error_message, "danger") }}
+  {% endif %}
+  {% if show_thread_feedback and success_message %}
+    {{ ui.alert(success_message, "success") }}
+  {% endif %}
+
+  {{ ui.alert(async_notice, "info") }}
+
+  {% if messages %}
+    <div class="d-flex flex-column gap-2 mb-3">
+      {% for msg in messages %}
+        <article class="mw-card p-3">
+          <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-1">
+            <div class="d-flex align-items-center gap-2">
+              <strong>{{ msg.sender.full_name if msg.sender else "Participante" }}</strong>
+              {% if msg.sender_role == "PROFESSIONAL" %}
+                {{ ui.badge("Profissional", "primary", "stethoscope") }}
+              {% else %}
+                {{ ui.badge("Paciente", "secondary", "user") }}
+              {% endif %}
+            </div>
+            <span class="small mw-text-secondary">{{ msg.created_at|luanda_dt }}</span>
+          </div>
+          <p class="mb-0">{{ msg.body }}</p>
+        </article>
+      {% endfor %}
+    </div>
+  {% else %}
+    <p class="mw-text-secondary mb-3">Ainda não existem mensagens trocadas nesta consulta.</p>
+  {% endif %}
+
+  {% if can_send_messages %}
+    {% set msg_post_url = ("/professional/appointments/" ~ appointment.id ~ "/messages") if current_user.role == "PROFESSIONAL" else ("/appointments/" ~ appointment.id ~ "/messages") %}
+    <form
+      method="post"
+      action="{{ msg_post_url }}"
+      hx-post="{{ msg_post_url }}"
+      hx-target="#consultation-messages-region"
+      hx-swap="outerHTML"
+      hx-indicator="#msg-send-indicator"
+    >
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <div class="mb-2">
+        <label for="message_body" class="form-label fw-semibold">Nova mensagem assíncrona</label>
+        <textarea
+          id="message_body"
+          name="body"
+          rows="3"
+          maxlength="2000"
+          class="form-control"
+          required
+          placeholder="Escreva uma mensagem clara relacionada com esta consulta..."
+        ></textarea>
+      </div>
+      <div class="d-flex flex-wrap align-items-center gap-2">
+        <button type="submit" class="btn btn-primary">Enviar mensagem</button>
+        {{ ui.loading_indicator("msg-send-indicator", "A enviar...") }}
+      </div>
+    </form>
+  {% else %}
+    <p class="small mw-text-secondary mb-0">O envio de novas mensagens está encerrado porque esta consulta não se encontra activa.</p>
+  {% endif %}
+</div>

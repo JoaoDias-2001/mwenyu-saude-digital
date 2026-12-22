@@ -1,0 +1,42 @@
+{% extends "layouts/app.html" %}
+{% import "components/ui.html" as ui %}
+
+{% block title %}Consultas e Agenda — {{ app_name }}{% endblock %}
+
+{% block content %}
+{{ ui.page_header(
+  "Agenda de Consultas",
+  "Pedidos e consultas atribuídas à sua conta profissional verificada (Africa/Luanda)."
+) }}
+
+<section class="mw-card mb-3">
+  <form
+    method="get"
+    action="/professional/appointments"
+    hx-get="/professional/appointments"
+    hx-target="#professional-appointments-region"
+    hx-swap="outerHTML"
+    hx-indicator="#prof-apt-loading"
+    class="row g-3 align-items-end"
+  >
+    <div class="col-12 col-md-5">
+      <label for="status_filter" class="form-label">Estado da consulta</label>
+      <select id="status_filter" name="status_filter" class="form-select">
+        <option value="">Todos os estados</option>
+        {% for code, meta in status_meta.items() %}
+          <option value="{{ code }}" {% if selected_status == code %}selected{% endif %}>{{ meta[0] }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="col-12 col-md-7 d-flex flex-wrap align-items-center gap-2">
+      <button type="submit" class="btn btn-primary">Aplicar filtro</button>
+      <a class="btn btn-outline-secondary" href="/professional/availability">Gerir disponibilidade</a>
+      {{ ui.loading_indicator("prof-apt-loading", "A carregar...") }}
+    </div>
+  </form>
+</section>
+
+<section class="mw-card">
+  {% include "appointments/partials/professional_appointments_table.html" %}
+</section>
+{% endblock %}

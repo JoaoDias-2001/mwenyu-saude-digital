@@ -1,3 +1,4 @@
+from datetime import datetime
 from pathlib import Path
 from typing import Any
 from fastapi import Request
@@ -8,9 +9,33 @@ from pydantic import ValidationError
 from app.core.config import settings
 from app.models.session import UserSession
 from app.models.user import User
+from app.services.appointments.timezone_utils import format_luanda, to_luanda
 
 TEMPLATES_DIR = Path(__file__).resolve().parent.parent / "templates"
 templates = Jinja2Templates(directory=str(TEMPLATES_DIR))
+
+
+def _filter_luanda_dt(value: datetime | None) -> str:
+    if value is None:
+        return "—"
+    return format_luanda(value)
+
+
+def _filter_luanda_date(value: datetime | None) -> str:
+    if value is None:
+        return ""
+    return to_luanda(value).strftime("%Y-%m-%d")
+
+
+def _filter_luanda_time(value: datetime | None) -> str:
+    if value is None:
+        return ""
+    return to_luanda(value).strftime("%H:%M")
+
+
+templates.env.filters["luanda_dt"] = _filter_luanda_dt
+templates.env.filters["luanda_date"] = _filter_luanda_date
+templates.env.filters["luanda_time"] = _filter_luanda_time
 
 
 def is_htmx_request(request: Request) -> bool:
@@ -60,7 +85,7 @@ def build_navigation_items(user: User | None) -> list[dict[str, str]]:
         return [
             {"label": "Início", "short": "Início", "href": "/patient/dashboard", "icon": "home"},
             {"label": "Nova Triagem", "short": "Triagem", "href": "/triage/new", "icon": "clipboard"},
-            {"label": "Histórico", "short": "Histórico", "href": "/triage/history", "icon": "clock"},
+            {"label": "Teleconsultas", "short": "Consultas", "href": "/appointments", "icon": "stethoscope"},
             {"label": "Meu Perfil", "short": "Perfil", "href": "/profile", "icon": "user"},
             {"label": "Consentimentos", "short": "Consents.", "href": "/profile/consents", "icon": "shield"},
         ]
@@ -71,8 +96,9 @@ def build_navigation_items(user: User | None) -> list[dict[str, str]]:
             return [
                 {"label": "Painel Clínico", "short": "Painel", "href": "/professional/dashboard", "icon": "stethoscope"},
                 {"label": "Triagens", "short": "Triagens", "href": "/professional/triages", "icon": "clipboard"},
+                {"label": "Consultas", "short": "Consultas", "href": "/professional/appointments", "icon": "clock"},
+                {"label": "Agenda", "short": "Agenda", "href": "/professional/availability", "icon": "grid"},
                 {"label": "Meu Perfil", "short": "Perfil", "href": "/profile", "icon": "user"},
-                {"label": "Consentimentos", "short": "Consents.", "href": "/profile/consents", "icon": "shield"},
             ]
         return [
             {"label": "Meu Perfil", "short": "Perfil", "href": "/profile", "icon": "user"},

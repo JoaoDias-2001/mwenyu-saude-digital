@@ -18,14 +18,42 @@
 
 <div class="row row-cols-1 row-cols-md-2 g-3">
   <div class="col">
-    {{ ui.module_preview_card("Triagens Pendentes de Revisão", "Avaliação clínica de triagens prioritárias de pacientes autorizados.", "Previsto em CP04", "clipboard") }}
+    <article class="mw-card h-100 d-flex flex-column justify-content-between gap-3">
+      <div>
+        <div class="d-flex align-items-center justify-content-between gap-2 mb-2">
+          <span>{{ ui.icon("clipboard") }}</span>
+          {{ ui.badge("Disponível", "success", "check") }}
+        </div>
+        <h2 class="h3 mb-1">Triagens para Revisão</h2>
+        <p class="mw-text-secondary mb-0">Avaliação prioritária de triagens da sua unidade sanitária, com sinais de perigo no topo.</p>
+      </div>
+      <div class="d-flex flex-wrap gap-2">
+        <a class="btn btn-primary" href="/professional/triages">Abrir fila de triagens</a>
+      </div>
+    </article>
   </div>
+
   <div class="col">
-    {{ ui.module_preview_card("Agenda e Pedidos de Teleconsulta", "Gestão de disponibilidade, confirmação de pedidos e mensagens com pacientes.", "Previsto em CP05", "stethoscope") }}
+    <article class="mw-card h-100 d-flex flex-column justify-content-between gap-3">
+      <div>
+        <div class="d-flex align-items-center justify-content-between gap-2 mb-2">
+          <span>{{ ui.icon("stethoscope") }}</span>
+          {{ ui.badge("Disponível", "success", "check") }}
+        </div>
+        <h2 class="h3 mb-1">Agenda e Teleconsultas</h2>
+        <p class="mw-text-secondary mb-0">Defina a sua disponibilidade horária, confirme consultas, gira ligações de vídeo e mensagens.</p>
+      </div>
+      <div class="d-flex flex-wrap gap-2">
+        <a class="btn btn-primary" href="/professional/appointments">Ver consultas</a>
+        <a class="btn btn-outline-secondary" href="/professional/availability">Gerir disponibilidade</a>
+      </div>
+    </article>
   </div>
+
   <div class="col">
     {{ ui.module_preview_card("Registo Vacinal e Verificação QR", "Administração de doses e consulta autorizada da carteira digital de vacinação.", "Previsto em CP06", "shield") }}
   </div>
+
   <div class="col">
     {{ ui.module_preview_card("Registo Epidemiológico", "Notificação desidentificada de ocorrências suspeitas e casos confirmados.", "Previsto em CP07", "grid") }}
   </div>
