@@ -1,0 +1,74 @@
+{% extends "layouts/app.html" %}
+{% import "components/ui.html" as ui %}
+
+{% block title %}Nova Versão {{ vaccine.code }} — {{ app_name }}{% endblock %}
+
+{% block content %}
+{{ ui.page_header(
+  "Nova Versão — " ~ vaccine.code,
+  "Criar nova versão preserva integralmente a v" ~ vaccine.version ~ " e não altera registos vacinais já emitidos.",
+  "Versionamento Imutável",
+  "secondary"
+) }}
+
+{% if error_message %}
+  {{ ui.alert(error_message, "danger") }}
+{% endif %}
+
+<section class="mw-card mb-4">
+  <h2 class="h3 mb-3">Configurar Versão Seguinte (DEMO_ACADEMICO)</h2>
+  <form method="post" action="/admin/vaccines/{{ vaccine.id }}/version">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <div class="mb-3">
+      <label for="name" class="form-label">Designação</label>
+      <input id="name" name="name" type="text" maxlength="150" class="form-control" value="{{ vaccine.name }}" required>
+    </div>
+    <div class="row g-3 mb-3">
+      <div class="col-6 col-md-4">
+        <label for="expected_doses_count" class="form-label">Doses previstas (opcional)</label>
+        <input id="expected_doses_count" name="expected_doses_count" type="number" min="1" max="10" class="form-control" value="{{ vaccine.expected_doses_count if vaccine.expected_doses_count is not none else '' }}">
+      </div>
+      <div class="col-6 col-md-4">
+        <label for="interval_days_between_doses" class="form-label">Intervalo em dias (opcional)</label>
+        <input id="interval_days_between_doses" name="interval_days_between_doses" type="number" min="1" max="3650" class="form-control" value="{{ vaccine.interval_days_between_doses if vaccine.interval_days_between_doses is not none else '' }}">
+      </div>
+      <div class="col-12 col-md-4">
+        <label for="short_description" class="form-label">Descrição</label>
+        <input id="short_description" name="short_description" type="text" maxlength="500" class="form-control" value="{{ vaccine.short_description or '' }}">
+      </div>
+    </div>
+    <div class="d-flex flex-wrap gap-2">
+      <button type="submit" class="btn btn-primary">Publicar nova versão</button>
+      <a class="btn btn-outline-secondary" href="/admin/vaccines">Cancelar</a>
+    </div>
+  </form>
+</section>
+
+<section class="mw-card">
+  <h2 class="h3 mb-3">Histórico de Versões de {{ vaccine.code }}</h2>
+  <div class="table-responsive">
+    <table class="table mw-table">
+      <thead>
+        <tr>
+          <th scope="col">Versão</th>
+          <th scope="col">Designação</th>
+          <th scope="col">Validação</th>
+          <th scope="col">Estado</th>
+          <th scope="col">Criada em (Luanda)</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for ver in versions %}
+          <tr>
+            <td>v{{ ver.version }}</td>
+            <td>{{ ver.name }}</td>
+            <td>{{ ver.validation_status }}</td>
+            <td>{{ "Activa" if ver.is_active else "Inactiva" }}</td>
+            <td>{{ ver.created_at|luanda_dt }}</td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}

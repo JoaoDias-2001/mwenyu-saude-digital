@@ -1,0 +1,124 @@
+{% extends "layouts/app.html" %}
+{% import "components/ui.html" as ui %}
+
+{% block title %}Gestão do Catálogo de Vacinas — {{ app_name }}{% endblock %}
+
+{% block content %}
+{{ ui.page_header(
+  "Gestão do Catálogo de Vacinas",
+  "Criação e versionamento administrativo de entradas demonstrativas (PV-02 pendente).",
+  "DEMO_ACADEMICO",
+  "warning"
+) }}
+
+{{ ui.alert(demo_disclaimer, "warning") }}
+{{ ui.alert(
+  "Nota de governação: a edição administrativa não aprova clinicamente vacinas nem promove entradas para VALIDADO_CLINICAMENTE.",
+  "info"
+) }}
+
+{% if error_message %}
+  {{ ui.alert(error_message, "danger") }}
+{% endif %}
+{% if success_message %}
+  {{ ui.alert(success_message, "success") }}
+{% endif %}
+
+<section class="mw-card mb-4">
+  <h2 class="h3 mb-3">Nova Entrada no Catálogo (v1 — DEMO_ACADEMICO)</h2>
+  <form method="post" action="/admin/vaccines">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <div class="row g-3 mb-3">
+      <div class="col-12 col-md-4">
+        <label for="code" class="form-label">Código único</label>
+        <input id="code" name="code" type="text" maxlength="30" class="form-control" required placeholder="Ex.: VAC-DEMO-E">
+      </div>
+      <div class="col-12 col-md-8">
+        <label for="name" class="form-label">Designação demonstrativa</label>
+        <input id="name" name="name" type="text" maxlength="150" class="form-control" required>
+      </div>
+    </div>
+
+    <div class="row g-3 mb-3">
+      <div class="col-6 col-md-3">
+        <label for="expected_doses_count" class="form-label">Doses previstas (opcional)</label>
+        <input id="expected_doses_count" name="expected_doses_count" type="number" min="1" max="10" class="form-control">
+      </div>
+      <div class="col-6 col-md-3">
+        <label for="interval_days_between_doses" class="form-label">Intervalo em dias (opcional)</label>
+        <input id="interval_days_between_doses" name="interval_days_between_doses" type="number" min="1" max="3650" class="form-control">
+      </div>
+      <div class="col-12 col-md-6">
+        <label for="short_description" class="form-label">Descrição informativa (opcional)</label>
+        <input id="short_description" name="short_description" type="text" maxlength="500" class="form-control">
+      </div>
+    </div>
+
+    <button type="submit" class="btn btn-primary">Criar entrada demonstrativa</button>
+  </form>
+</section>
+
+<section class="mw-card">
+  <h2 class="h3 mb-3">Entradas e Versões Registadas</h2>
+  {% if vaccines %}
+    <div class="table-responsive">
+      <table class="table mw-table">
+        <thead>
+          <tr>
+            <th scope="col">Código / Versão</th>
+            <th scope="col">Nome</th>
+            <th scope="col">Esquema</th>
+            <th scope="col">Validação</th>
+            <th scope="col">Estado</th>
+            <th scope="col">Acções</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for vac in vaccines %}
+            <tr>
+              <td><code>{{ vac.code }}</code> v{{ vac.version }}</td>
+              <td>{{ vac.name }}</td>
+              <td>
+                {% if vac.expected_doses_count %}
+                  {{ vac.expected_doses_count }} dose(s)
+                  {% if vac.interval_days_between_doses %} / {{ vac.interval_days_between_doses }} dias{% endif %}
+                {% else %}
+                  Sem regra definida
+                {% endif %}
+              </td>
+              <td>
+                {% if vac.validation_status == "VALIDADO_CLINICAMENTE" %}
+                  {{ ui.badge("Validado", "success", "check") }}
+                {% else %}
+                  {{ ui.badge("DEMO_ACADEMICO", "warning", "warning") }}
+                {% endif %}
+              </td>
+              <td>
+                {% if vac.is_active %}
+                  {{ ui.badge("Activa", "success", "check") }}
+                {% else %}
+                  {{ ui.badge("Inactiva", "offline", "clock") }}
+                {% endif %}
+              </td>
+              <td>
+                <div class="d-flex flex-wrap gap-2">
+                  <a class="btn btn-outline-primary btn-sm" href="/admin/vaccines/{{ vac.id }}/version">Nova versão</a>
+                  <form method="post" action="/admin/vaccines/{{ vac.id }}/status" class="mw-inline-form">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                    <input type="hidden" name="is_active" value="{{ '0' if vac.is_active else '1' }}">
+                    <button type="submit" class="btn btn-outline-secondary btn-sm">
+                      {{ "Desactivar" if vac.is_active else "Activar" }}
+                    </button>
+                  </form>
+                </div>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    {{ ui.empty_state("Catálogo vazio", "Crie a primeira entrada demonstrativa ou execute o script de sementeira.") }}
+  {% endif %}
+</section>
+{% endblock %}

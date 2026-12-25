@@ -12,6 +12,12 @@ from app.models.health_unit import HealthUnit
 from app.models.session import UserSession
 from app.models.triage import TriageAnswer, TriageResult, TriageRule, TriageSession
 from app.models.user import PatientProfile, ProfessionalProfile, User
+from app.models.vaccination import (
+    QRAccessToken,
+    VaccinationRecord,
+    VaccinationRecordCorrection,
+    VaccineCatalog,
+)
 
 __all__ = [
     "Appointment",
@@ -23,6 +29,7 @@ __all__ = [
     "PatientProfile",
     "ProfessionalAvailability",
     "ProfessionalProfile",
+    "QRAccessToken",
     "TimestampMixin",
     "TriageAnswer",
     "TriageResult",
@@ -30,4 +37,7 @@ __all__ = [
     "TriageSession",
     "User",
     "UserSession",
+    "VaccinationRecord",
+    "VaccinationRecordCorrection",
+    "VaccineCatalog",
 ]

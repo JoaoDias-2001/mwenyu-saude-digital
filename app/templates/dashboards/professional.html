@@ -51,7 +51,20 @@
   </div>
 
   <div class="col">
-    {{ ui.module_preview_card("Registo Vacinal e Verificação QR", "Administração de doses e consulta autorizada da carteira digital de vacinação.", "Previsto em CP06", "shield") }}
+    <article class="mw-card h-100 d-flex flex-column justify-content-between gap-3">
+      <div>
+        <div class="d-flex align-items-center justify-content-between gap-2 mb-2">
+          <span>{{ ui.icon("shield") }}</span>
+          {{ ui.badge("Disponível (Demo Académico)", "warning", "check") }}
+        </div>
+        <h2 class="h3 mb-1">Registo Vacinal e Verificação QR</h2>
+        <p class="mw-text-secondary mb-0">Registe doses administradas, corrija registos auditados e verifique carteiras vacinais via QR Code.</p>
+      </div>
+      <div class="d-flex flex-wrap gap-2">
+        <a class="btn btn-primary" href="/professional/vaccinations">Gerir vacinação</a>
+        <a class="btn btn-outline-primary" href="/professional/qr">Verificar QR Code</a>
+      </div>
+    </article>
   </div>
 
   <div class="col">

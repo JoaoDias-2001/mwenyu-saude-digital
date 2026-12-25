@@ -4,50 +4,77 @@
 {% block title %}Painel de Administração — {{ app_name }}{% endblock %}
 
 {% block content %}
-{{ ui.page_header("Painel de Administração", "Gestão institucional de utilizadores, profissionais, unidades sanitárias e auditoria.", "Administrador", "secondary") }}
-
-<div class="row row-cols-1 row-cols-md-3 g-3 mb-4">
-  <div class="col">
-    <div class="mw-card h-100">
-      <div class="mw-text-secondary fw-semibold mb-1">Utilizadores Registados</div>
-      <div class="mw-kpi-value mb-2">{{ total_users }}</div>
-      <a class="btn btn-outline-primary btn-sm" href="/admin/users">Gerir utilizadores</a>
-    </div>
-  </div>
-  <div class="col">
-    <div class="mw-card h-100">
-      <div class="mw-text-secondary fw-semibold mb-1">Profissionais Pendentes</div>
-      <div class="mw-kpi-value mb-2">{{ pending_professionals_count }}</div>
-      <a class="btn btn-outline-primary btn-sm" href="/admin/professionals">Verificar profissionais</a>
-    </div>
-  </div>
-  <div class="col">
-    <div class="mw-card h-100">
-      <div class="mw-text-secondary fw-semibold mb-1">Unidades Sanitárias</div>
-      <div class="mw-kpi-value mb-2">{{ total_health_units }}</div>
-      <a class="btn btn-outline-primary btn-sm" href="/admin/health-units">Gerir unidades</a>
-    </div>
-  </div>
-</div>
+{{ ui.page_header("Painel de Administração", "Gestão operacional, verificação de profissionais, catálogos e trilha de auditoria.", "Administrador", "secondary") }}
 
 <div class="row row-cols-1 row-cols-md-2 g-3">
   <div class="col">
     <article class="mw-card h-100 d-flex flex-column justify-content-between gap-3">
       <div>
-        <div class="d-flex justify-content-between align-items-center mb-2">
-          <span>{{ ui.icon("clipboard") }}</span>
+        <div class="d-flex align-items-center justify-content-between gap-2 mb-2">
+          <span>{{ ui.icon("users") }}</span>
           {{ ui.badge("Activo", "success", "check") }}
         </div>
-        <h2 class="h3 mb-1">Trilha de Auditoria</h2>
-        <p class="mw-text-secondary mb-0">Consulte eventos de segurança, acessos negados e alterações administrativas em modo somente leitura.</p>
+        <h2 class="h3 mb-1">Contas e Utilizadores</h2>
+        <p class="mw-text-secondary mb-0">Pesquise contas, filtre por perfil e suspenda ou reactive acessos com revogação imediata de sessões.</p>
       </div>
-      <div>
-        <a class="btn btn-secondary" href="/admin/audit-logs">Abrir auditoria</a>
-      </div>
+      <a class="btn btn-primary" href="/admin/users">Gerir utilizadores</a>
     </article>
   </div>
+
   <div class="col">
-    {{ ui.module_preview_card("Painel Epidemiológico Agregado", "Indicadores, filtros geográficos e gráficos Chart.js com dados desidentificados.", "Previsto em CP07", "grid") }}
+    <article class="mw-card h-100 d-flex flex-column justify-content-between gap-3">
+      <div>
+        <div class="d-flex align-items-center justify-content-between gap-2 mb-2">
+          <span>{{ ui.icon("check") }}</span>
+          {{ ui.badge("Activo", "success", "check") }}
+        </div>
+        <h2 class="h3 mb-1">Verificação de Profissionais</h2>
+        <p class="mw-text-secondary mb-0">Aprove ou revogue a verificação de cédulas profissionais para habilitar o acesso clínico.</p>
+      </div>
+      <a class="btn btn-primary" href="/admin/professionals">Verificar profissionais</a>
+    </article>
+  </div>
+
+  <div class="col">
+    <article class="mw-card h-100 d-flex flex-column justify-content-between gap-3">
+      <div>
+        <div class="d-flex align-items-center justify-content-between gap-2 mb-2">
+          <span>{{ ui.icon("building") }}</span>
+          {{ ui.badge("Activo", "success", "check") }}
+        </div>
+        <h2 class="h3 mb-1">Unidades Sanitárias</h2>
+        <p class="mw-text-secondary mb-0">Mantenha o catálogo geográfico de postos, centros de saúde e hospitais em Angola.</p>
+      </div>
+      <a class="btn btn-primary" href="/admin/health-units">Gerir unidades</a>
+    </article>
+  </div>
+
+  <div class="col">
+    <article class="mw-card h-100 d-flex flex-column justify-content-between gap-3">
+      <div>
+        <div class="d-flex align-items-center justify-content-between gap-2 mb-2">
+          <span>{{ ui.icon("shield") }}</span>
+          {{ ui.badge("Demo Académico", "warning", "check") }}
+        </div>
+        <h2 class="h3 mb-1">Catálogo de Vacinas</h2>
+        <p class="mw-text-secondary mb-0">Configure entradas demonstrativas versionadas do catálogo vacinal (sem aprovação clínica administrativa).</p>
+      </div>
+      <a class="btn btn-primary" href="/admin/vaccines">Gerir catálogo vacinal</a>
+    </article>
+  </div>
+
+  <div class="col">
+    <article class="mw-card h-100 d-flex flex-column justify-content-between gap-3">
+      <div>
+        <div class="d-flex align-items-center justify-content-between gap-2 mb-2">
+          <span>{{ ui.icon("clipboard") }}</span>
+          {{ ui.badge("Somente Leitura", "secondary", "shield") }}
+        </div>
+        <h2 class="h3 mb-1">Trilha de Auditoria</h2>
+        <p class="mw-text-secondary mb-0">Consulte registos imutáveis de autenticação, acessos negados, teleconsultas e verificações QR.</p>
+      </div>
+      <a class="btn btn-outline-primary" href="/admin/audit-logs">Consultar auditoria</a>
+    </article>
   </div>
 </div>
 {% endblock %}

@@ -1,0 +1,239 @@
+{% extends "layouts/app.html" %}
+{% import "components/ui.html" as ui %}
+
+{% block title %}Carteira Vacinal Digital — {{ app_name }}{% endblock %}
+
+{% block content %}
+{{ ui.page_header(
+  "Carteira Vacinal Digital",
+  "Titular: " ~ wallet.patient.user.full_name ~ " (" ~ wallet.patient.patient_code ~ ")",
+  "Demonstração Académica" if demo_academic_mode or wallet.has_demo_records else "Operacional",
+  "warning" if demo_academic_mode or wallet.has_demo_records else "primary"
+) }}
+
+{{ ui.alert(demo_disclaimer, "warning") }}
+
+{% if error_message %}
+  {{ ui.alert(error_message, "danger") }}
+{% endif %}
+{% if success_message %}
+  {{ ui.alert(success_message, "success") }}
+{% endif %}
+
+<section class="mw-card mb-4">
+  <div class="row g-3 align-items-center">
+    <div class="col-12 col-lg-8">
+      <h2 class="h3 mb-2">Resumo da Carteira</h2>
+      <div class="d-flex flex-wrap gap-2 mb-2">
+        {{ ui.badge("Confirmadas: " ~ wallet.confirmed_count, "success", "check") }}
+        {% if wallet.corrected_count %}
+          {{ ui.badge("Corrigidas: " ~ wallet.corrected_count, "secondary", "info") }}
+        {% endif %}
+        {% if wallet.declared_count %}
+          {{ ui.badge("Declaradas (Não Verificadas): " ~ wallet.declared_count, "warning", "warning") }}
+        {% endif %}
+        {% if wallet.has_unvalidated_schedule %}
+          {{ ui.badge("Calendário não validado clinicamente", "offline", "clock") }}
+        {% endif %}
+      </div>
+      <p class="small mw-text-secondary mb-1">
+        Última actualização (Africa/Luanda): {{ wallet.last_updated_at|luanda_dt }}
+      </p>
+      <p class="small mw-text-secondary mb-0">{{ absence_notice }}</p>
+    </div>
+
+    <div class="col-12 col-lg-4 d-flex flex-column gap-2">
+      <form method="post" action="/vaccination/qr/generate">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        <button type="submit" class="btn btn-primary w-100">
+          Gerar QR Code seguro ({{ qr_default_ttl_hours }} h)
+        </button>
+      </form>
+      <a class="btn btn-outline-secondary w-100" href="/vaccination/catalog">Consultar catálogo de vacinas</a>
+    </div>
+  </div>
+</section>
+
+{% if wallet.upcoming_records %}
+  <section class="mw-card mb-4">
+    <h2 class="h3 mb-3">Próximas Datas Previstas</h2>
+    <div class="table-responsive">
+      <table class="table mw-table">
+        <thead>
+          <tr>
+            <th scope="col">Vacina</th>
+            <th scope="col">Próxima Data Prevista</th>
+            <th scope="col">Origem do Cálculo</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for rec in wallet.upcoming_records %}
+            {% set src_meta = next_due_labels.get(rec.next_due_date_source, (rec.next_due_date_source, 'offline')) %}
+            <tr>
+              <td>
+                <div class="fw-semibold">{{ rec.vaccine_name_snapshot }}</div>
+                <div class="small mw-text-secondary">Após {{ rec.dose_label or (rec.dose_number ~ ".ª Dose") }}</div>
+              </td>
+              <td class="fw-semibold">{{ rec.next_due_date|pt_date }}</td>
+              <td>
+                {{ ui.badge(src_meta[0], src_meta[1], "clock") }}
+                {% if rec.next_due_date_justification %}
+                  <div class="small mw-text-secondary mt-1">{{ rec.next_due_date_justification }}</div>
+                {% endif %}
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+{% endif %}
+
+<section class="mw-card mb-4">
+  <h2 class="h3 mb-3">Histórico de Doses Registadas</h2>
+  {% if wallet.records %}
+    <div class="table-responsive">
+      <table class="table mw-table">
+        <thead>
+          <tr>
+            <th scope="col">Data</th>
+            <th scope="col">Vacina (Snapshot)</th>
+            <th scope="col">Dose / Lote</th>
+            <th scope="col">Local / Profissional</th>
+            <th scope="col">Estado</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for rec in wallet.records %}
+            {% set st = verification_meta.get(rec.verification_status, (rec.verification_status, 'secondary', 'info')) %}
+            <tr>
+              <td>{{ rec.administered_date|pt_date }}</td>
+              <td>
+                <div class="fw-semibold">{{ rec.vaccine_name_snapshot }}</div>
+                <div class="small mw-text-secondary">
+                  <code>{{ rec.vaccine_code_snapshot }}</code> v{{ rec.vaccine_version_snapshot }}
+                  {% if rec.is_demo_academic %} — <strong>DEMO_ACADEMICO</strong>{% endif %}
+                </div>
+              </td>
+              <td>
+                <div>{{ rec.dose_label or (rec.dose_number ~ ".ª Dose") }}</div>
+                <div class="small mw-text-secondary">Lote: {{ rec.batch_number or "—" }}</div>
+              </td>
+              <td>
+                <div>{{ rec.health_unit.name if rec.health_unit else "Sem unidade associada" }}</div>
+                <div class="small mw-text-secondary">
+                  {% if rec.recorded_by_professional and rec.recorded_by_professional.user %}
+                    {{ rec.recorded_by_professional.user.full_name }}
+                  {% else %}
+                    Declaração pessoal
+                  {% endif %}
+                </div>
+              </td>
+              <td>
+                {{ ui.badge(st[0], st[1], st[2]) }}
+                {% if rec.correction_reason %}
+                  <div class="small mw-text-secondary mt-1">Correcção: {{ rec.correction_reason }}</div>
+                {% endif %}
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    {{ ui.empty_state(
+      "Sem registos vacinais nesta carteira",
+      absence_notice ~ " Os registos oficiais são adicionados por profissionais de saúde verificados."
+    ) }}
+  {% endif %}
+</section>
+
+<div class="row row-cols-1 row-cols-lg-2 g-3 mb-4">
+  <div class="col">
+    <section class="mw-card h-100">
+      <h2 class="h3 mb-2">Códigos QR Emitidos (ADR-008)</h2>
+      <p class="small mw-text-secondary mb-3">
+        A leitura do código QR é exclusiva para profissionais de saúde autenticados e verificados. O token nunca é guardado em texto simples.
+      </p>
+      {% if qr_token_rows %}
+        <div class="table-responsive">
+          <table class="table mw-table">
+            <thead>
+              <tr>
+                <th scope="col">Emitido (Luanda)</th>
+                <th scope="col">Expira</th>
+                <th scope="col">Estado</th>
+                <th scope="col">Acção</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for row in qr_token_rows %}
+                <tr>
+                  <td>{{ row.token.created_at|luanda_dt }}</td>
+                  <td>{{ row.token.expires_at|luanda_dt }}</td>
+                  <td>
+                    {{ ui.badge(row.state_label, row.state_variant) }}
+                    <div class="small mw-text-secondary">{{ row.token.verification_count }} leitura(s)</div>
+                  </td>
+                  <td>
+                    {% if row.is_active %}
+                      <form method="post" action="/vaccination/qr/{{ row.token.id }}/revoke" class="mw-inline-form">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                        <button type="submit" class="btn btn-outline-danger btn-sm">Revogar</button>
+                      </form>
+                    {% else %}
+                      <span class="small mw-text-secondary">—</span>
+                    {% endif %}
+                  </td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      {% else %}
+        <p class="small mw-text-secondary mb-0">Ainda não gerou nenhum código QR para esta carteira.</p>
+      {% endif %}
+    </section>
+  </div>
+
+  <div class="col">
+    <section class="mw-card h-100">
+      <h2 class="h3 mb-2">Registar Declaração Pessoal (Não Verificada)</h2>
+      <p class="small mw-text-secondary mb-3">
+        Informação declarada por si fica claramente separada das doses oficialmente confirmadas por profissionais de saúde.
+      </p>
+      {% if active_vaccines %}
+        <form method="post" action="/vaccination/declare">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+          <input type="hidden" name="client_operation_id" value="{{ client_operation_id }}">
+          <div class="mb-2">
+            <label for="decl_vaccine_id" class="form-label">Vacina (catálogo activo)</label>
+            <select id="decl_vaccine_id" name="vaccine_id" class="form-select" required>
+              {% for vac in active_vaccines %}
+                <option value="{{ vac.id }}">{{ vac.code }} — {{ vac.name }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="row g-2 mb-2">
+            <div class="col-6">
+              <label for="decl_dose_number" class="form-label">N.º da dose</label>
+              <input id="decl_dose_number" name="dose_number" type="number" min="1" max="20" value="1" class="form-control" required>
+            </div>
+            <div class="col-6">
+              <label for="decl_date" class="form-label">Data</label>
+              <input id="decl_date" name="administered_date" type="date" max="{{ today_iso }}" class="form-control" required>
+            </div>
+          </div>
+          <div class="mb-3">
+            <label for="decl_notes" class="form-label">Nota pessoal (opcional)</label>
+            <input id="decl_notes" name="notes" type="text" maxlength="500" class="form-control" placeholder="Ex.: Boletim em papel anterior">
+          </div>
+          <button type="submit" class="btn btn-outline-primary">Registar declaração (não verificada)</button>
+        </form>
+      {% else %}
+        <p class="small mw-text-secondary mb-0">Não existem entradas activas no catálogo neste momento.</p>
+      {% endif %}
+    </section>
+  </div>
+</div>
+{% endblock %}

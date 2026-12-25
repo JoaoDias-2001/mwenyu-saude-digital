@@ -1,0 +1,59 @@
+{% extends "layouts/app.html" %}
+{% import "components/ui.html" as ui %}
+
+{% block title %}Código QR da Carteira Vacinal — {{ app_name }}{% endblock %}
+
+{% block content %}
+{{ ui.page_header(
+  "Código QR de Partilha Segura",
+  "Apresente este código apenas a um profissional de saúde autenticado e verificado.",
+  "Válido por " ~ qr_default_ttl_hours ~ " h",
+  "primary"
+) }}
+
+{{ ui.alert(
+  "Segurança ADR-008: este código contém apenas um token opaco de 256 bits sem dados pessoais. "
+  "Apenas o hash SHA-256 foi guardado no servidor; por segurança, o código não voltará a ser exibido depois de sair desta página.",
+  "info"
+) }}
+
+<section class="mw-card mb-4 text-center">
+  <div class="mb-3">
+    <img
+      src="{{ generated.qr_svg_data_uri }}"
+      alt="Código QR seguro da carteira vacinal"
+      width="240"
+      height="240"
+      class="border rounded p-2 bg-white"
+    >
+  </div>
+
+  <p class="mb-1">
+    <strong>Validade até (Africa/Luanda):</strong> {{ generated.token_record.expires_at|luanda_dt }}
+  </p>
+  <p class="small mw-text-secondary mb-3">
+    A leitura por terceiros com PIN encontra-se desactivada. Todas as verificações ficam registadas na auditoria (<code>QR_VERIFY</code>).
+  </p>
+
+  <div class="text-start mx-auto mb-3">
+    <label for="qr_token_fallback" class="form-label small fw-semibold">
+      Código alternativo (caso o dispositivo do profissional não possua câmara):
+    </label>
+    <input
+      id="qr_token_fallback"
+      type="text"
+      class="form-control"
+      value="{{ generated.raw_token }}"
+      readonly
+    >
+  </div>
+
+  <div class="d-flex flex-wrap justify-content-center gap-2">
+    <a class="btn btn-primary" href="/vaccination/wallet">Voltar à carteira vacinal</a>
+    <form method="post" action="/vaccination/qr/{{ generated.token_record.id }}/revoke" class="mw-inline-form">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <button type="submit" class="btn btn-outline-danger">Revogar este código imediatamente</button>
+    </form>
+  </div>
+</section>
+{% endblock %}

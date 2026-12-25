@@ -1,0 +1,39 @@
+{% import "components/ui.html" as ui %}
+
+<div id="authorized-patients-region" aria-live="polite">
+  {% if patients %}
+    <div class="table-responsive">
+      <table class="table mw-table">
+        <thead>
+          <tr>
+            <th scope="col">Código</th>
+            <th scope="col">Nome Completo</th>
+            <th scope="col">Localidade</th>
+            <th scope="col">Unidade de Referência</th>
+            <th scope="col">Acção</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for pat in patients %}
+            <tr>
+              <td><code>{{ pat.patient_code }}</code></td>
+              <td class="fw-semibold">{{ pat.user.full_name }}</td>
+              <td>{{ pat.province }} / {{ pat.municipality }}</td>
+              <td>{{ pat.default_health_unit.name if pat.default_health_unit else "—" }}</td>
+              <td>
+                <a class="btn btn-outline-primary btn-sm" href="/professional/vaccinations/patients/{{ pat.id }}">
+                  Abrir carteira / Registar dose
+                </a>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    {{ ui.empty_state(
+      "Nenhum paciente autorizado encontrado",
+      "Apenas pacientes vinculados à sua unidade sanitária, às suas consultas ou aos seus registos vacinais aparecem nesta lista."
+    ) }}
+  {% endif %}
+</div>

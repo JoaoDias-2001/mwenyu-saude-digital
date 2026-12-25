@@ -1,0 +1,52 @@
+{% import "components/ui.html" as ui %}
+
+<div id="vaccine-catalog-region" aria-live="polite">
+  {% if vaccines %}
+    <div class="table-responsive">
+      <table class="table mw-table">
+        <thead>
+          <tr>
+            <th scope="col">Código / Versão</th>
+            <th scope="col">Designação</th>
+            <th scope="col">Doses Previstas</th>
+            <th scope="col">Intervalo Configurado</th>
+            <th scope="col">Validação</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for vac in vaccines %}
+            <tr>
+              <td><code>{{ vac.code }}</code> <span class="small mw-text-secondary">v{{ vac.version }}</span></td>
+              <td>
+                <div class="fw-semibold">{{ vac.name }}</div>
+                {% if vac.short_description %}
+                  <div class="small mw-text-secondary">{{ vac.short_description }}</div>
+                {% endif %}
+              </td>
+              <td>{{ vac.expected_doses_count if vac.expected_doses_count is not none else "Não configurado" }}</td>
+              <td>
+                {% if vac.interval_days_between_doses is not none %}
+                  {{ vac.interval_days_between_doses }} dias
+                {% else %}
+                  Sem regra definida
+                {% endif %}
+              </td>
+              <td>
+                {% if vac.validation_status == "VALIDADO_CLINICAMENTE" %}
+                  {{ ui.badge("Validado Clinicamente", "success", "check") }}
+                {% else %}
+                  {{ ui.badge("Demonstração Académica", "warning", "warning") }}
+                {% endif %}
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    {{ ui.empty_state(
+      "Nenhuma entrada encontrada no catálogo",
+      "Ajuste os termos de pesquisa ou aguarde a configuração de entradas activas."
+    ) }}
+  {% endif %}
+</div>

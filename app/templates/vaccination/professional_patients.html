@@ -1,0 +1,52 @@
+{% extends "layouts/app.html" %}
+{% import "components/ui.html" as ui %}
+
+{% block title %}Gestão Vacinal — {{ app_name }}{% endblock %}
+
+{% block content %}
+{{ ui.page_header(
+  "Gestão de Vacinação",
+  "Consulte pacientes autorizados, registe doses confirmadas e verifique carteiras via QR Code.",
+  "Profissional Verificado",
+  "success"
+) }}
+
+{{ ui.alert(demo_disclaimer, "warning") }}
+
+<div class="d-flex flex-wrap gap-2 mb-3">
+  <a class="btn btn-primary" href="/professional/qr">Verificar carteira por QR Code</a>
+  <a class="btn btn-outline-secondary" href="/vaccination/catalog">Consultar catálogo de vacinas</a>
+</div>
+
+<section class="mw-card mb-3">
+  <form
+    method="get"
+    action="/professional/vaccinations"
+    hx-get="/professional/vaccinations"
+    hx-target="#authorized-patients-region"
+    hx-swap="outerHTML"
+    hx-indicator="#vac-pat-loading"
+    class="row g-3 align-items-end"
+  >
+    <div class="col-12 col-md-7">
+      <label for="search" class="form-label">Pesquisar paciente autorizado (nome ou código)</label>
+      <input
+        id="search"
+        name="search"
+        type="text"
+        class="form-control"
+        value="{{ search }}"
+        placeholder="Ex.: MW-PAT-..."
+      >
+    </div>
+    <div class="col-12 col-md-5 d-flex flex-wrap align-items-center gap-2">
+      <button type="submit" class="btn btn-primary">Pesquisar</button>
+      {{ ui.loading_indicator("vac-pat-loading", "A pesquisar...") }}
+    </div>
+  </form>
+</section>
+
+<section class="mw-card">
+  {% include "vaccination/partials/authorized_patients_table.html" %}
+</section>
+{% endblock %}

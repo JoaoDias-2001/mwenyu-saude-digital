@@ -1,0 +1,102 @@
+{% extends "layouts/app.html" %}
+{% import "components/ui.html" as ui %}
+
+{% block title %}Corrigir Registo {{ record.record_code }} — {{ app_name }}{% endblock %}
+
+{% block content %}
+{{ ui.page_header(
+  "Correcção Auditada — " ~ record.record_code,
+  "Vacina: " ~ record.vaccine_name_snapshot ~ " (" ~ record.vaccine_code_snapshot ~ " v" ~ record.vaccine_version_snapshot ~ ")",
+  "Preserva Histórico",
+  "secondary"
+) }}
+
+{% if error_message %}
+  {{ ui.alert(error_message, "danger") }}
+{% endif %}
+
+{{ ui.alert(
+  "Os registos confirmados nunca são eliminados silenciosamente. Os valores anteriores e o motivo da correcção ficam preservados na trilha de auditoria.",
+  "info"
+) }}
+
+<section class="mw-card mb-4">
+  <h2 class="h3 mb-3">Submeter Correcção</h2>
+  <form method="post" action="/professional/vaccinations/records/{{ record.id }}/correct">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+
+    <div class="row g-3 mb-3">
+      <div class="col-6 col-md-3">
+        <label for="dose_number" class="form-label">N.º da dose</label>
+        <input id="dose_number" name="dose_number" type="number" min="1" max="20" value="{{ record.dose_number }}" class="form-control" required>
+      </div>
+      <div class="col-6 col-md-3">
+        <label for="administered_date" class="form-label">Data de administração</label>
+        <input id="administered_date" name="administered_date" type="date" value="{{ record.administered_date.isoformat() }}" class="form-control" required>
+      </div>
+      <div class="col-12 col-md-3">
+        <label for="dose_label" class="form-label">Etiqueta</label>
+        <input id="dose_label" name="dose_label" type="text" maxlength="60" value="{{ record.dose_label or '' }}" class="form-control">
+      </div>
+      <div class="col-12 col-md-3">
+        <label for="batch_number" class="form-label">Lote</label>
+        <input id="batch_number" name="batch_number" type="text" maxlength="60" value="{{ record.batch_number or '' }}" class="form-control">
+      </div>
+    </div>
+
+    <div class="row g-3 mb-3">
+      <div class="col-12 col-md-4">
+        <label for="manual_next_due_date" class="form-label">Nova data prevista manual (opcional)</label>
+        <input id="manual_next_due_date" name="manual_next_due_date" type="date" value="{{ record.next_due_date.isoformat() if record.next_due_date else '' }}" class="form-control">
+      </div>
+      <div class="col-12 col-md-8">
+        <label for="next_due_date_justification" class="form-label">Justificação da data prevista manual</label>
+        <input id="next_due_date_justification" name="next_due_date_justification" type="text" maxlength="255" value="{{ record.next_due_date_justification or '' }}" class="form-control">
+      </div>
+    </div>
+
+    <div class="mb-3">
+      <label for="notes" class="form-label">Observações</label>
+      <input id="notes" name="notes" type="text" maxlength="500" value="{{ record.notes or '' }}" class="form-control">
+    </div>
+
+    <div class="mb-3">
+      <label for="reason" class="form-label">Motivo da correcção (obrigatório, mínimo 5 caracteres)</label>
+      <input id="reason" name="reason" type="text" minlength="5" maxlength="255" class="form-control" required placeholder="Descreva o motivo técnico da correcção">
+    </div>
+
+    <div class="d-flex flex-wrap gap-2">
+      <button type="submit" class="btn btn-primary">Gravar correcção auditada</button>
+      <a class="btn btn-outline-secondary" href="/professional/vaccinations/patients/{{ record.patient_id }}">Cancelar</a>
+    </div>
+  </form>
+</section>
+
+{% if correction_rows %}
+  <section class="mw-card">
+    <h2 class="h3 mb-3">Histórico Imutável de Correcções</h2>
+    <div class="table-responsive">
+      <table class="table mw-table">
+        <thead>
+          <tr>
+            <th scope="col">Data (Luanda)</th>
+            <th scope="col">Profissional</th>
+            <th scope="col">Motivo</th>
+            <th scope="col">Lote Anterior → Novo</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for item in correction_rows %}
+            <tr>
+              <td>{{ item.correction.created_at|luanda_dt }}</td>
+              <td>{{ item.correction.corrected_by.user.full_name if item.correction.corrected_by and item.correction.corrected_by.user else "Profissional" }}</td>
+              <td>{{ item.correction.reason }}</td>
+              <td><code>{{ item.previous.batch_number or "—" }}</code> → <code>{{ item.new.batch_number or "—" }}</code></td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+{% endif %}
+{% endblock %}

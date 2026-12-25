@@ -17,6 +17,7 @@ from app.routers.auth import router as auth_router
 from app.routers.profile import router as profile_router
 from app.routers.templates import render_template
 from app.routers.triage import router as triage_router
+from app.routers.vaccination import router as vaccination_router
 from app.routers.web import router as web_router
 
 logger = logging.getLogger("mwenyu.main")
@@ -45,6 +46,12 @@ NO_STORE_PREFIXES = (
     "/admin",
     "/triage",
     "/appointments",
+    "/vaccination",
+)
+
+STRICT_NO_REFERRER_PREFIXES = (
+    "/professional/qr",
+    "/vaccination/qr",
 )
 
 FRIENDLY_ERROR_MESSAGES = {
@@ -110,7 +117,11 @@ def create_app() -> FastAPI:
         response: Response = await call_next(request)
         response.headers.setdefault("X-Content-Type-Options", "nosniff")
         response.headers.setdefault("X-Frame-Options", "DENY")
-        response.headers.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
+
+        if request.url.path.startswith(STRICT_NO_REFERRER_PREFIXES):
+            response.headers["Referrer-Policy"] = "no-referrer"
+        else:
+            response.headers.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
 
         is_debug_docs = settings.debug and request.url.path in {"/docs", "/openapi.json"}
         if not is_debug_docs:
@@ -122,7 +133,8 @@ def create_app() -> FastAPI:
             response.headers.setdefault("Content-Security-Policy", csp_policy)
 
         if request.url.path.startswith(NO_STORE_PREFIXES):
-            response.headers.setdefault("Cache-Control", "no-store, private")
+            response.headers["Cache-Control"] = "no-store, private"
+            response.headers.setdefault("Pragma", "no-cache")
         return response
 
     @application.exception_handler(StarletteHTTPException)
@@ -174,6 +186,7 @@ def create_app() -> FastAPI:
     application.include_router(profile_router)
     application.include_router(triage_router)
     application.include_router(appointments_router)
+    application.include_router(vaccination_router)
     application.include_router(admin_router)
 
     return application

@@ -1,0 +1,54 @@
+{% extends "layouts/app.html" %}
+{% import "components/ui.html" as ui %}
+
+{% block title %}Catálogo de Vacinas — {{ app_name }}{% endblock %}
+
+{% block content %}
+{{ ui.page_header(
+  "Catálogo de Vacinas",
+  "Consulta informativa das entradas activas configuradas na plataforma.",
+  "PV-02 Pendente",
+  "warning"
+) }}
+
+{{ ui.alert(demo_disclaimer, "warning") }}
+
+<section class="mw-card mb-3">
+  <form
+    method="get"
+    action="/vaccination/catalog"
+    hx-get="/vaccination/catalog"
+    hx-target="#vaccine-catalog-region"
+    hx-swap="outerHTML"
+    hx-indicator="#catalog-loading"
+    class="row g-3 align-items-end"
+  >
+    <div class="col-12 col-md-7">
+      <label for="search" class="form-label">Pesquisar por código ou nome</label>
+      <input
+        id="search"
+        name="search"
+        type="text"
+        class="form-control"
+        value="{{ search }}"
+        placeholder="Ex.: VAC-DEMO-A ou Alfa"
+      >
+    </div>
+    <div class="col-12 col-md-5 d-flex flex-wrap align-items-center gap-2">
+      <button type="submit" class="btn btn-primary">Pesquisar</button>
+      {% if current_user.role == "PATIENT" %}
+        <a class="btn btn-outline-secondary" href="/vaccination/wallet">Minha carteira</a>
+      {% elif current_user.role == "PROFESSIONAL" %}
+        <a class="btn btn-outline-secondary" href="/professional/vaccinations">Gestão vacinal</a>
+      {% elif current_user.role == "ADMIN" %}
+        <a class="btn btn-outline-primary" href="/admin/vaccines">Gerir catálogo (Admin)</a>
+      {% endif %}
+      {{ ui.loading_indicator("catalog-loading", "A pesquisar...") }}
+    </div>
+  </form>
+</section>
+
+<section class="mw-card">
+  {% include "vaccination/partials/catalog_table.html" %}
+</section>
+{% endblock %}

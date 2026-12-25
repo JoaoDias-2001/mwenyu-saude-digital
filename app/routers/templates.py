@@ -1,4 +1,4 @@
-from datetime import datetime
+from datetime import date, datetime
 from pathlib import Path
 from typing import Any
 from fastapi import Request
@@ -33,9 +33,18 @@ def _filter_luanda_time(value: datetime | None) -> str:
     return to_luanda(value).strftime("%H:%M")
 
 
+def _filter_pt_date(value: date | datetime | None) -> str:
+    if value is None:
+        return "—"
+    if isinstance(value, datetime):
+        return to_luanda(value).strftime("%d/%m/%Y")
+    return value.strftime("%d/%m/%Y")
+
+
 templates.env.filters["luanda_dt"] = _filter_luanda_dt
 templates.env.filters["luanda_date"] = _filter_luanda_date
 templates.env.filters["luanda_time"] = _filter_luanda_time
+templates.env.filters["pt_date"] = _filter_pt_date
 
 
 def is_htmx_request(request: Request) -> bool:
@@ -86,8 +95,8 @@ def build_navigation_items(user: User | None) -> list[dict[str, str]]:
             {"label": "Início", "short": "Início", "href": "/patient/dashboard", "icon": "home"},
             {"label": "Nova Triagem", "short": "Triagem", "href": "/triage/new", "icon": "clipboard"},
             {"label": "Teleconsultas", "short": "Consultas", "href": "/appointments", "icon": "stethoscope"},
+            {"label": "Carteira Vacinal", "short": "Vacinas", "href": "/vaccination/wallet", "icon": "shield"},
             {"label": "Meu Perfil", "short": "Perfil", "href": "/profile", "icon": "user"},
-            {"label": "Consentimentos", "short": "Consents.", "href": "/profile/consents", "icon": "shield"},
         ]
 
     if user.role == "PROFESSIONAL":
@@ -97,7 +106,7 @@ def build_navigation_items(user: User | None) -> list[dict[str, str]]:
                 {"label": "Painel Clínico", "short": "Painel", "href": "/professional/dashboard", "icon": "stethoscope"},
                 {"label": "Triagens", "short": "Triagens", "href": "/professional/triages", "icon": "clipboard"},
                 {"label": "Consultas", "short": "Consultas", "href": "/professional/appointments", "icon": "clock"},
-                {"label": "Agenda", "short": "Agenda", "href": "/professional/availability", "icon": "grid"},
+                {"label": "Vacinação", "short": "Vacinas", "href": "/professional/vaccinations", "icon": "shield"},
                 {"label": "Meu Perfil", "short": "Perfil", "href": "/profile", "icon": "user"},
             ]
         return [

@@ -1,0 +1,160 @@
+{% extends "layouts/app.html" %}
+{% import "components/ui.html" as ui %}
+
+{% block title %}Carteira Vacinal de {{ wallet.patient.user.full_name }} — {{ app_name }}{% endblock %}
+
+{% block content %}
+{{ ui.page_header(
+  "Carteira Vacinal — " ~ wallet.patient.user.full_name,
+  "Código: " ~ wallet.patient.patient_code ~ " | " ~ wallet.patient.province ~ " / " ~ wallet.patient.municipality,
+  "Confirmadas: " ~ wallet.confirmed_count,
+  "primary"
+) }}
+
+{{ ui.alert(demo_disclaimer, "warning") }}
+
+{% if error_message %}
+  {{ ui.alert(error_message, "danger") }}
+{% endif %}
+{% if success_message %}
+  {{ ui.alert(success_message, "success") }}
+{% endif %}
+{% for warn in informational_warnings %}
+  {{ ui.alert(warn, "warning") }}
+{% endfor %}
+
+<section class="mw-card mb-4">
+  <h2 class="h3 mb-3">Registar Dose Administrada (Confirmada)</h2>
+  {% if active_vaccines %}
+    <form method="post" action="/professional/vaccinations/patients/{{ wallet.patient.id }}/records">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <input type="hidden" name="client_operation_id" value="{{ client_operation_id }}">
+
+      <div class="row g-3 mb-3">
+        <div class="col-12 col-md-6">
+          <label for="vaccine_id" class="form-label">Vacina (catálogo activo)</label>
+          <select id="vaccine_id" name="vaccine_id" class="form-select" required>
+            {% for vac in active_vaccines %}
+              <option value="{{ vac.id }}">
+                {{ vac.code }} v{{ vac.version }} — {{ vac.name }} [{{ vac.validation_status }}]
+              </option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="col-6 col-md-3">
+          <label for="dose_number" class="form-label">N.º da dose</label>
+          <input id="dose_number" name="dose_number" type="number" min="1" max="20" value="1" class="form-control" required>
+        </div>
+        <div class="col-6 col-md-3">
+          <label for="administered_date" class="form-label">Data de administração</label>
+          <input id="administered_date" name="administered_date" type="date" value="{{ today_iso }}" max="{{ today_iso }}" class="form-control" required>
+        </div>
+      </div>
+
+      <div class="row g-3 mb-3">
+        <div class="col-12 col-md-4">
+          <label for="dose_label" class="form-label">Etiqueta da dose (opcional)</label>
+          <input id="dose_label" name="dose_label" type="text" maxlength="60" class="form-control" placeholder="Ex.: 1.ª Dose / Reforço">
+        </div>
+        <div class="col-12 col-md-4">
+          <label for="batch_number" class="form-label">Lote (opcional)</label>
+          <input id="batch_number" name="batch_number" type="text" maxlength="60" class="form-control">
+        </div>
+        <div class="col-12 col-md-4">
+          <label for="health_unit_id" class="form-label">Unidade sanitária</label>
+          <select id="health_unit_id" name="health_unit_id" class="form-select">
+            <option value="">Unidade do profissional</option>
+            {% for unit in health_units %}
+              <option value="{{ unit.id }}" {% if default_health_unit_id == unit.id %}selected{% endif %}>
+                {{ unit.name }} ({{ unit.province }})
+              </option>
+            {% endfor %}
+          </select>
+        </div>
+      </div>
+
+      <div class="row g-3 mb-3">
+        <div class="col-12 col-md-4">
+          <label for="manual_next_due_date" class="form-label">Próxima data prevista manual (opcional)</label>
+          <input id="manual_next_due_date" name="manual_next_due_date" type="date" class="form-control">
+          <div class="form-text">Deixe em branco para usar apenas a regra configurada (se existir).</div>
+        </div>
+        <div class="col-12 col-md-8">
+          <label for="next_due_date_justification" class="form-label">Justificação do ajuste manual (obrigatória se preencher data manual)</label>
+          <input id="next_due_date_justification" name="next_due_date_justification" type="text" maxlength="255" class="form-control">
+        </div>
+      </div>
+
+      <div class="mb-3">
+        <label for="notes" class="form-label">Observações técnicas (opcional)</label>
+        <input id="notes" name="notes" type="text" maxlength="500" class="form-control">
+      </div>
+
+      <button type="submit" class="btn btn-primary">Confirmar e registar dose</button>
+    </form>
+  {% else %}
+    {{ ui.alert("Não existem vacinas activas no catálogo.", "warning") }}
+  {% endif %}
+</section>
+
+<section class="mw-card mb-4">
+  <h2 class="h3 mb-3">Histórico Vacinal do Paciente</h2>
+  {% if wallet.records %}
+    <div class="table-responsive">
+      <table class="table mw-table">
+        <thead>
+          <tr>
+            <th scope="col">Data</th>
+            <th scope="col">Vacina (Snapshot)</th>
+            <th scope="col">Dose / Lote</th>
+            <th scope="col">Próxima Prevista</th>
+            <th scope="col">Estado</th>
+            <th scope="col">Acção</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for rec in wallet.records %}
+            {% set st = verification_meta.get(rec.verification_status, (rec.verification_status, 'secondary', 'info')) %}
+            {% set due_meta = next_due_labels.get(rec.next_due_date_source, (rec.next_due_date_source, 'offline')) %}
+            <tr>
+              <td>{{ rec.administered_date|pt_date }}</td>
+              <td>
+                <div class="fw-semibold">{{ rec.vaccine_name_snapshot }}</div>
+                <div class="small mw-text-secondary">
+                  <code>{{ rec.vaccine_code_snapshot }}</code> v{{ rec.vaccine_version_snapshot }}
+                </div>
+              </td>
+              <td>
+                <div>{{ rec.dose_label or (rec.dose_number ~ ".ª Dose") }}</div>
+                <div class="small mw-text-secondary">Lote: {{ rec.batch_number or "—" }}</div>
+              </td>
+              <td>
+                {% if rec.next_due_date %}
+                  <div>{{ rec.next_due_date|pt_date }}</div>
+                  <div class="small mw-text-secondary">{{ due_meta[0] }}</div>
+                {% else %}
+                  <span class="small mw-text-secondary">Não definida</span>
+                {% endif %}
+              </td>
+              <td>{{ ui.badge(st[0], st[1], st[2]) }}</td>
+              <td>
+                {% if rec.record_source == "PROFESSIONAL_CONFIRMED" %}
+                  <a class="btn btn-outline-secondary btn-sm" href="/professional/vaccinations/records/{{ rec.id }}/correct">
+                    Corrigir
+                  </a>
+                {% else %}
+                  <span class="small mw-text-secondary">Declaração</span>
+                {% endif %}
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    {{ ui.empty_state("Sem registos vacinais", absence_notice) }}
+  {% endif %}
+</section>
+
+<a class="btn btn-outline-secondary" href="/professional/vaccinations">Voltar à lista de pacientes</a>
+{% endblock %}

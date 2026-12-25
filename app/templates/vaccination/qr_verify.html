@@ -1,0 +1,129 @@
+{% extends "layouts/app.html" %}
+{% import "components/ui.html" as ui %}
+
+{% block title %}Verificar Carteira Vacinal (QR) — {{ app_name }}{% endblock %}
+
+{% block content %}
+{{ ui.page_header(
+  "Verificação de Carteira Vacinal (QR Code)",
+  "Acesso exclusivo a profissionais de saúde autenticados e verificados (ADR-008).",
+  "Auditoria QR_VERIFY",
+  "primary"
+) }}
+
+{{ ui.alert(demo_disclaimer, "warning") }}
+
+{% if error_message %}
+  {{ ui.alert(error_message, "danger") }}
+{% endif %}
+
+<section class="mw-card mb-4">
+  <h2 class="h3 mb-2">Leitura do Código QR</h2>
+  <p class="small mw-text-secondary mb-3">
+    Utilize a câmara do dispositivo (quando suportado) ou introduza o código opaco/URL de verificação abaixo. Todas as verificações são registadas em <code>AuditLog</code>.
+  </p>
+
+  <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+    <button id="mw-qr-start-btn" type="button" class="btn btn-outline-primary">Activar câmara para ler QR</button>
+    <button id="mw-qr-stop-btn" type="button" class="btn btn-outline-secondary" hidden>Desligar câmara</button>
+    <span id="mw-qr-camera-status" class="small mw-text-secondary" role="status" aria-live="polite"></span>
+  </div>
+
+  <div class="mb-3">
+    <video id="mw-qr-video" class="w-100 rounded border bg-dark" playsinline muted hidden></video>
+  </div>
+
+  <form id="mw-qr-verify-form" method="post" action="/professional/qr/verify">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <div class="mb-3">
+      <label for="token_input" class="form-label">Token opaco ou ligação do QR Code</label>
+      <input
+        id="token_input"
+        name="token_input"
+        type="text"
+        class="form-control"
+        autocomplete="off"
+        required
+        placeholder="Cole o token opaco ou a URL lida do QR Code"
+      >
+    </div>
+    <button type="submit" class="btn btn-primary">Validar carteira no servidor</button>
+  </form>
+</section>
+
+{% if verified_wallet %}
+  <section class="mw-card mb-4">
+    <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+      <div>
+        <h2 class="h3 mb-1">Carteira Verificada</h2>
+        <p class="small mw-text-secondary mb-0">
+          Verificação registada em {{ verified_wallet.verified_at|luanda_dt }} (Africa/Luanda)
+        </p>
+      </div>
+      {{ ui.badge("Verificação Validada (QR_VERIFY)", "success", "check") }}
+    </div>
+
+    <dl class="row small mb-3">
+      <dt class="col-12 col-md-4 mw-text-secondary">Titular</dt>
+      <dd class="col-12 col-md-8 fw-semibold">{{ verified_wallet.patient_full_name }}</dd>
+
+      <dt class="col-12 col-md-4 mw-text-secondary">Código de paciente</dt>
+      <dd class="col-12 col-md-8"><code>{{ verified_wallet.patient_code }}</code></dd>
+
+      <dt class="col-12 col-md-4 mw-text-secondary">Província / Município</dt>
+      <dd class="col-12 col-md-8">{{ verified_wallet.province }} / {{ verified_wallet.municipality }}</dd>
+
+      <dt class="col-12 col-md-4 mw-text-secondary">Validade do token</dt>
+      <dd class="col-12 col-md-8">Até {{ verified_wallet.token_expires_at|luanda_dt }}</dd>
+    </dl>
+
+    <div class="d-flex flex-wrap gap-2 mb-3">
+      {{ ui.badge("Confirmadas: " ~ verified_wallet.confirmed_count, "success", "check") }}
+      {% if verified_wallet.corrected_count %}
+        {{ ui.badge("Corrigidas: " ~ verified_wallet.corrected_count, "secondary", "info") }}
+      {% endif %}
+      {% if verified_wallet.declared_count %}
+        {{ ui.badge("Declaradas (Não Verificadas): " ~ verified_wallet.declared_count, "warning", "warning") }}
+      {% endif %}
+    </div>
+
+    {% if verified_wallet.records %}
+      <div class="table-responsive">
+        <table class="table mw-table">
+          <thead>
+            <tr>
+              <th scope="col">Data</th>
+              <th scope="col">Vacina</th>
+              <th scope="col">Dose</th>
+              <th scope="col">Unidade</th>
+              <th scope="col">Estado</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for rec in verified_wallet.records %}
+              {% set st = verification_meta.get(rec.verification_status, (rec.verification_status, 'secondary', 'info')) %}
+              <tr>
+                <td>{{ rec.administered_date|pt_date }}</td>
+                <td>
+                  <div class="fw-semibold">{{ rec.vaccine_name }}</div>
+                  <div class="small mw-text-secondary">
+                    <code>{{ rec.vaccine_code }}</code> v{{ rec.vaccine_version }}
+                    {% if rec.is_demo_academic %} — DEMO_ACADEMICO{% endif %}
+                  </div>
+                </td>
+                <td>{{ rec.dose_label }}</td>
+                <td>{{ rec.health_unit_name or "—" }}</td>
+                <td>{{ ui.badge(st[0], st[1], st[2]) }}</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      {{ ui.empty_state("Sem doses registadas", absence_notice) }}
+    {% endif %}
+  </section>
+{% endif %}
+
+<script src="/static/js/qr_scanner.js" defer></script>
+{% endblock %}

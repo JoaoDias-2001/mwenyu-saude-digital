@@ -55,7 +55,11 @@ class Settings(BaseSettings):
 
     @model_validator(mode="after")
     def validate_production_guardrails(self) -> "Settings":
-        """Impede arranque em produção com segredos de desenvolvimento ou cookies inseguros."""
+        """Impede arranque inseguro em produção e bloqueia PIN de terceiros no QR (ADR-008)."""
+        if self.qr_allow_third_party_pin:
+            raise ValueError(
+                "QR_ALLOW_THIRD_PARTY_PIN não pode ser activado nesta fase (ADR-008 / PV-04)."
+            )
         if self.app_env.strip().lower() == "production":
             if self.secret_key == DEFAULT_DEV_SECRET_KEY:
                 raise ValueError("SECRET_KEY de desenvolvimento não é permitida em produção.")
