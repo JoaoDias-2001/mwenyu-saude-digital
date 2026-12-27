@@ -2,7 +2,11 @@
 {% import "components/ui.html" as ui %}
 
 {% block shell %}
-<div class="mw-app-shell">
+<div
+  class="mw-app-shell"
+  data-mw-user-scope="user:{{ current_user.id }}"
+  data-mw-user-role="{{ current_user.role }}"
+>
   {# Barra Lateral Esquerda — Desktop (>= 992px) #}
   <aside class="mw-sidebar mw-dark-surface" aria-label="Menu lateral">
     <div class="mw-sidebar-brand">
@@ -49,7 +53,13 @@
       </a>
 
       <div class="mw-topbar-actions">
-        <span id="mw-net-badge" class="mw-badge mw-badge-success">Online</span>
+        <a
+          href="/offline"
+          id="mw-net-badge"
+          class="mw-badge mw-badge-success text-decoration-none"
+          aria-live="polite"
+          title="Abrir estado de conectividade e fila de sincronização offline"
+        >Online</a>
         <span class="mw-user-chip mw-topbar-mobile-only-light">
           <span>{{ current_user.full_name }}</span>
           <span class="mw-badge mw-badge-secondary">{{ current_role_label }}</span>
@@ -80,6 +90,14 @@
     </nav>
 
     <main id="conteudo-principal" tabindex="-1" class="mw-app-main">
+      <div id="mw-sw-update-banner" class="mw-alert mw-alert-info mb-3" role="status" aria-live="polite" hidden>
+        <span class="mw-alert-icon">{{ ui.icon("info") }}</span>
+        <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 w-100">
+          <span>Existe uma nova versão da aplicação pronta. As operações pendentes em IndexedDB serão preservadas.</span>
+          <button id="mw-sw-update-apply" type="button" class="btn btn-outline-primary btn-sm">Actualizar agora</button>
+        </div>
+      </div>
+
       <div id="mw-htmx-error-box" class="mw-alert mw-alert-danger" role="alert" hidden></div>
       {% block content %}{% endblock %}
     </main>
@@ -103,4 +121,11 @@
     </nav>
   </div>
 </div>
+
+<script src="/static/js/offline/crypto-store.js" defer></script>
+<script src="/static/js/offline/db.js" defer></script>
+<script src="/static/js/offline/outbox.js" defer></script>
+<script src="/static/js/offline/sync-engine.js" defer></script>
+<script src="/static/js/offline/ui-sync.js" defer></script>
+<script src="/static/js/offline/pwa-bootstrap.js" defer></script>
 {% endblock %}

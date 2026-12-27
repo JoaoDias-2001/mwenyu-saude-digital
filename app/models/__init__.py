@@ -15,6 +15,7 @@ from app.models.epidemiology import (
 )
 from app.models.health_unit import HealthUnit
 from app.models.session import UserSession
+from app.models.sync import SyncOperationReceipt
 from app.models.triage import TriageAnswer, TriageResult, TriageRule, TriageSession
 from app.models.user import PatientProfile, ProfessionalProfile, User
 from app.models.vaccination import (
@@ -38,6 +39,7 @@ __all__ = [
     "ProfessionalAvailability",
     "ProfessionalProfile",
     "QRAccessToken",
+    "SyncOperationReceipt",
     "TimestampMixin",
     "TriageAnswer",
     "TriageResult",

@@ -1,29 +1,152 @@
-{% extends "layouts/public.html" %}
+{% extends "layouts/app.html" if current_user else "layouts/public.html" %}
 {% import "components/ui.html" as ui %}
 
-{% block title %}Estado Offline — {{ app_name }}{% endblock %}
+{% block title %}Modo Offline e Sincronização — {{ app_name }}{% endblock %}
 
 {% block content %}
-<div class="mw-auth-container">
-  <section class="mw-card">
-    {{ ui.page_header("Estado de Ligação e Modo Offline", "Informação sobre o funcionamento da plataforma em redes lentas ou sem cobertura.", "Modo Informativo", "offline") }}
+{{ ui.page_header(
+  "Continuidade Offline e Sincronização",
+  "Gestão controlada de rascunhos locais (IndexedDB + AES-GCM) e sincronização server-authoritative.",
+  "PWA / CP08",
+  "primary"
+) }}
 
-    <div class="mw-alert mw-alert-offline" role="status" aria-live="polite">
+<div id="mw-offline-center-root">
+  <section class="mw-card mb-4">
+    <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+      <h2 class="h3 mb-0">Estado da Conectividade e Sincronização</h2>
+      <div class="d-flex flex-wrap gap-2">
+        {% if current_user %}
+          <button id="mw-sync-now-btn" type="button" class="btn btn-primary btn-sm">Sincronizar agora</button>
+          <button id="mw-clear-synced-btn" type="button" class="btn btn-outline-secondary btn-sm">Limpar sincronizadas</button>
+        {% else %}
+          <a class="btn btn-primary btn-sm" href="/auth/login">Iniciar sessão online</a>
+        {% endif %}
+      </div>
+    </div>
+
+    <div class="mw-alert mw-alert-info mb-3" role="status" aria-live="polite">
       <span class="mw-alert-icon">{{ ui.icon("wifi") }}</span>
-      <div id="mw-offline-page-status">A verificar estado da ligação neste dispositivo...</div>
+      <div id="mw-sync-status-summary">
+        A verificar conectividade real com o servidor...
+      </div>
     </div>
 
-    <h2 class="h3 mt-3 mb-2">Como funciona em conectividade limitada</h2>
-    <ul class="mb-4">
-      <li class="mb-2"><strong>Leve para redes 2G/3G:</strong> Todas as páginas e recursos essenciais são servidos localmente sem dependências externas.</li>
-      <li class="mb-2"><strong>Segurança primeiro:</strong> Dados clínicos sensíveis não são guardados indiscriminadamente na cache do navegador.</li>
-      <li class="mb-2"><strong>Sincronização offline (CP08):</strong> A fila de sincronização em IndexedDB com os estados <em>Guardado localmente</em>, <em>Pendente de sincronização</em> e <em>Sincronizado</em> será activada no checkpoint dedicado.</li>
+    {% if current_user %}
+      <div class="row row-cols-2 row-cols-md-4 g-3 mb-3">
+        <div class="col">
+          <div class="p-3 bg-light rounded border">
+            <div class="small mw-text-secondary">Pendentes</div>
+            <div id="mw-sync-count-pending" class="h3 fw-bold mb-0">0</div>
+          </div>
+        </div>
+        <div class="col">
+          <div class="p-3 bg-light rounded border">
+            <div class="small mw-text-secondary">Sincronizadas</div>
+            <div id="mw-sync-count-synced" class="h3 fw-bold mb-0">0</div>
+          </div>
+        </div>
+        <div class="col">
+          <div class="p-3 bg-light rounded border">
+            <div class="small mw-text-secondary">Conflitos / Atenção</div>
+            <div id="mw-sync-count-conflict" class="h3 fw-bold mb-0">0</div>
+          </div>
+        </div>
+        <div class="col">
+          <div class="p-3 bg-light rounded border">
+            <div class="small mw-text-secondary">Última confirmação</div>
+            <div id="mw-sync-last-time" class="small fw-semibold">Ainda não confirmada</div>
+          </div>
+        </div>
+      </div>
+    {% else %}
+      {{ ui.alert(
+        "A autenticação exige ligação activa ao servidor. Não são guardadas credenciais nem sessões offline. "
+        "Se já iniciou sessão anteriormente, recarregue quando a ligação regressar.",
+        "warning"
+      ) }}
+    {% endif %}
+
+    <p id="mw-storage-diagnostics" class="small mw-text-secondary mb-1">
+      A diagnosticar armazenamento local (IndexedDB)...
+    </p>
+    <p class="small mw-text-secondary mb-0">
+      Aviso: os dados pendentes ficam isolados por utilizador neste dispositivo e sujeitos às políticas de
+      armazenamento do navegador. Palavras-passe, tokens de sessão e tokens QR nunca são armazenados localmente.
+    </p>
+  </section>
+
+  {% if current_user %}
+    <section class="mw-card mb-4">
+      <h2 class="h3 mb-2">Fila de Operações Pendentes e Conflitos (Outbox)</h2>
+      <p class="small mw-text-secondary mb-3">
+        Nenhuma marcação, dose vacinal ou mensagem é considerada confirmada antes da validação definitiva pelo servidor.
+      </p>
+      <div id="mw-outbox-list" class="table-responsive" aria-live="polite">
+        <p class="small mw-text-secondary mb-0">A carregar fila local...</p>
+      </div>
+    </section>
+
+    <div class="row row-cols-1 row-cols-lg-2 g-3 mb-4">
+      <div class="col">
+        <section class="mw-card h-100">
+          <h2 class="h3 mb-2">Rascunhos Locais (Provisórios)</h2>
+          <p class="small mw-text-secondary mb-3">
+            Os rascunhos locais são cifrados com Web Crypto (AES-GCM) e nunca produzem classificação clínica offline.
+          </p>
+          <div id="mw-drafts-list" aria-live="polite">
+            <p class="small mw-text-secondary mb-0">Sem rascunhos locais.</p>
+          </div>
+        </section>
+      </div>
+
+      {% if current_user.role == "PATIENT" %}
+        <div class="col">
+          <section class="mw-card h-100">
+            <h2 class="h3 mb-2">Preparar Rascunho de Triagem Offline</h2>
+            <p class="small mw-text-secondary mb-3">
+              Registe sintomas principais enquanto estiver sem Internet. O <code>TriageEngine</code> só avaliará o
+              questionário quando o submeter online.
+            </p>
+            <div id="mw-draft-feedback" class="mw-alert mw-alert-info mb-2" role="status" hidden></div>
+            <form id="mw-triage-draft-form">
+              <div class="mb-2">
+                <label for="draft_complaint" class="form-label">Queixa principal</label>
+                <input id="draft_complaint" type="text" maxlength="100" class="form-control" required placeholder="Ex.: Febre há 2 dias">
+              </div>
+              <div class="mb-3">
+                <label for="draft_notes" class="form-label">Notas provisórias (opcional)</label>
+                <textarea id="draft_notes" rows="2" maxlength="500" class="form-control"></textarea>
+              </div>
+              <div class="d-flex flex-wrap gap-2">
+                <button type="submit" class="btn btn-outline-primary btn-sm">Guardar rascunho local</button>
+                <a class="btn btn-outline-secondary btn-sm" href="/triage/new">Abrir Triagem Online</a>
+              </div>
+            </form>
+          </section>
+        </div>
+      {% endif %}
+    </div>
+  {% endif %}
+
+  <section class="mw-card">
+    <h2 class="h3 mb-3">Operações que Exigem Ligação Activa (Online Only)</h2>
+    <ul class="small mb-0">
+      <li><strong>Autenticação e gestão de credenciais (CP02):</strong> login, registo e alteração de palavra-passe.</li>
+      <li><strong>Avaliação clínica de triagem (CP04):</strong> o resultado definitivo do <code>TriageEngine</code> exige validação do servidor.</li>
+      <li><strong>Videoconferência e confirmação de horários (CP05):</strong> salas de vídeo externas/integradas e garantia anti-dupla marcação.</li>
+      <li><strong>Verificação de carteira vacinal por QR Code (CP06 / ADR-008):</strong> validação SHA-256 e registo obrigatório de <code>QR_VERIFY</code>.</li>
+      <li><strong>Painel e exportação epidemiológica (CP07):</strong> agregação actualizada com supressão estatística no servidor.</li>
     </ul>
-
-    <div class="d-flex flex-wrap gap-2">
-      <button type="button" class="btn btn-primary" data-mw-reload="1">Tentar novamente</button>
-      <a class="btn btn-outline-secondary" href="/">Voltar à página inicial</a>
-    </div>
   </section>
 </div>
+
+{% if not current_user %}
+  <script src="/static/js/offline/crypto-store.js" defer></script>
+  <script src="/static/js/offline/db.js" defer></script>
+  <script src="/static/js/offline/outbox.js" defer></script>
+  <script src="/static/js/offline/sync-engine.js" defer></script>
+  <script src="/static/js/offline/ui-sync.js" defer></script>
+  <script src="/static/js/offline/pwa-bootstrap.js" defer></script>
+{% endif %}
 {% endblock %}

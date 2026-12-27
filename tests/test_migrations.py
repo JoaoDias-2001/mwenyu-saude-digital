@@ -44,6 +44,10 @@ CP07_EXPECTED_TABLES = {
     "epidemiology_access_grants",
 }
 
+CP08_EXPECTED_TABLES = {
+    "sync_operation_receipts",
+}
+
 
 def test_alembic_upgrade_head_and_downgrade_base(tmp_path: Path):
     """Valida upgrade completo (CP01 -> CP02 -> CP04 -> CP05 -> CP06 -> CP07) e reversão passo a passo."""
@@ -59,14 +63,26 @@ def test_alembic_upgrade_head_and_downgrade_base(tmp_path: Path):
     try:
         with engine.connect() as conn:
             version = conn.execute(text("SELECT version_num FROM alembic_version;")).scalar()
-            assert version == "20261227_0006"
+            assert version == "20261227_0007"
             tables = set(inspect(conn).get_table_names())
             assert CP02_EXPECTED_TABLES.issubset(tables)
             assert CP04_EXPECTED_TABLES.issubset(tables)
             assert CP05_EXPECTED_TABLES.issubset(tables)
             assert CP06_EXPECTED_TABLES.issubset(tables)
             assert CP07_EXPECTED_TABLES.issubset(tables)
+            assert CP08_EXPECTED_TABLES.issubset(tables)
             assert conn.execute(text("PRAGMA integrity_check;")).scalar() == "ok"
+    finally:
+        engine.dispose()
+
+    command.downgrade(alembic_cfg, "20261227_0006")
+    engine = build_engine(db_url)
+    try:
+        with engine.connect() as conn:
+            assert conn.execute(text("SELECT version_num FROM alembic_version;")).scalar() == "20261227_0006"
+            tables_cp07 = set(inspect(conn).get_table_names())
+            assert CP08_EXPECTED_TABLES.isdisjoint(tables_cp07)
+            assert CP07_EXPECTED_TABLES.issubset(tables_cp07)
     finally:
         engine.dispose()
 

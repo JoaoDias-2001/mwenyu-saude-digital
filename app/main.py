@@ -10,6 +10,7 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 from app.api.v1.auth import router as auth_api_router
 from app.api.v1.epidemiology import router as epidemiology_api_router
 from app.api.v1.health import router as health_router
+from app.api.v1.sync import router as sync_api_router
 from app.core.config import settings
 from app.core.logging import configure_logging
 from app.routers.admin import router as admin_router
@@ -184,6 +185,7 @@ def create_app() -> FastAPI:
 
     application.include_router(health_router)
     application.include_router(epidemiology_api_router)
+    application.include_router(sync_api_router)
     application.include_router(auth_api_router)
     application.include_router(web_router)
     application.include_router(auth_router)
