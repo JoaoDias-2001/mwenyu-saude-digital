@@ -1,0 +1,207 @@
+{% extends "layouts/app.html" %}
+{% import "components/ui.html" as ui %}
+{% import "epidemiology/partials/breakdown_table.html" as epi %}
+
+{% block title %}Painel de Vigilância Epidemiológica — {{ app_name }}{% endblock %}
+
+{% block content %}
+{{ ui.page_header(
+  "Vigilância Epidemiológica (Agregada)",
+  "Indicadores descritivos com supressão estatística no servidor e proveniência auditável.",
+  "DEMO_ACADEMICO (PV-03 Pendente)" if demo_academic_mode else "Operacional",
+  "warning" if demo_academic_mode else "primary"
+) }}
+
+{{ ui.alert(pv03_notice, "warning") }}
+
+{% if error_message %}
+  {{ ui.alert(error_message, "danger") }}
+{% endif %}
+
+<section class="mw-card mb-4">
+  <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+    <h2 class="h3 mb-0">Filtros Temporais e Geográficos</h2>
+    <div class="d-flex flex-wrap gap-2">
+      {% if can_export and export_query_url %}
+        <a class="btn btn-outline-primary btn-sm" href="{{ export_query_url }}">Exportar CSV agregado</a>
+      {% endif %}
+      {% if can_manage_taxonomy %}
+        <a class="btn btn-outline-secondary btn-sm" href="/epidemiology/taxonomy">Gerir taxonomia</a>
+      {% endif %}
+      {% if current_user.role == "ADMIN" %}
+        <a class="btn btn-outline-secondary btn-sm" href="/admin/epidemiology/grants">Gerir autorizações</a>
+      {% endif %}
+    </div>
+  </div>
+
+  <form method="get" action="/epidemiology" class="row g-3 align-items-end">
+    <div class="col-6 col-md-3">
+      <label for="date_from" class="form-label">Data inicial</label>
+      <input id="date_from" name="date_from" type="date" class="form-control" value="{{ filter_values.date_from }}" required>
+    </div>
+    <div class="col-6 col-md-3">
+      <label for="date_to" class="form-label">Data final</label>
+      <input id="date_to" name="date_to" type="date" class="form-control" value="{{ filter_values.date_to }}" required>
+    </div>
+    <div class="col-12 col-md-3">
+      <label for="province" class="form-label">Província</label>
+      <select id="province" name="province" class="form-select">
+        <option value="">Todas as províncias</option>
+        {% for prov in provinces %}
+          <option value="{{ prov }}" {% if filter_values.province == prov %}selected{% endif %}>{{ prov }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="col-12 col-md-3">
+      <label for="municipality" class="form-label">Município (requer província)</label>
+      <input id="municipality" name="municipality" type="text" class="form-control" value="{{ filter_values.municipality }}" placeholder="Opcional">
+    </div>
+
+    <div class="col-12 col-md-3">
+      <label for="condition_code" class="form-label">Condição monitorizada</label>
+      <select id="condition_code" name="condition_code" class="form-select">
+        <option value="">Todas as condições</option>
+        {% for cond in conditions %}
+          <option value="{{ cond.code }}" {% if filter_values.condition_code == cond.code %}selected{% endif %}>
+            {{ cond.code }} — {{ cond.name }}
+          </option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="col-12 col-md-3">
+      <label for="origin" class="form-label">Origem do registo</label>
+      <select id="origin" name="origin" class="form-select">
+        <option value="">Todas as origens (separadas)</option>
+        {% for code, label in origin_labels.items() %}
+          <option value="{{ code }}" {% if filter_values.origin == code %}selected{% endif %}>{{ label }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="col-12 col-md-3">
+      <label for="age_group" class="form-label">Grupo etário (provisório)</label>
+      <select id="age_group" name="age_group" class="form-select">
+        <option value="">Todos os grupos etários</option>
+        {% for grp in age_groups %}
+          <option value="{{ grp }}" {% if filter_values.age_group == grp %}selected{% endif %}>
+            {{ age_group_labels.get(grp, grp) }}
+          </option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="col-12 col-md-3 d-flex gap-2">
+      <button type="submit" class="btn btn-primary flex-grow-1">Aplicar filtros</button>
+      <a class="btn btn-outline-secondary" href="/epidemiology">Limpar</a>
+    </div>
+  </form>
+</section>
+
+{% if dashboard %}
+  <div id="mw-epidemio-charts-root" data-api-url="{{ api_query_url }}" aria-live="polite">
+    <div class="mw-alert mw-alert-info mb-4" role="status">
+      <span class="mw-alert-icon">{{ ui.icon("shield") }}</span>
+      <div>
+        <strong>Protecção Estatística:</strong> {{ dashboard.suppression_threshold_provisional_note }}
+        Período: <strong>{{ dashboard.period_from|pt_date }}</strong> a <strong>{{ dashboard.period_to|pt_date }}</strong>
+        (gerado em {{ dashboard.generated_at_utc|luanda_dt }} — Africa/Luanda).
+      </div>
+    </div>
+
+    <div class="row row-cols-1 row-cols-md-2 g-3 mb-4">
+      {% for card in dashboard.indicator_cards %}
+        <div class="col">
+          <article class="mw-card h-100">
+            <div class="d-flex align-items-center justify-content-between gap-2 mb-2">
+              <h2 class="h6 fw-bold mb-0">{{ card.title }}</h2>
+              {% if card.suppressed %}
+                {{ ui.badge("Suprimido", "offline", "shield") }}
+              {% else %}
+                {{ ui.badge(card.provenance.validation_status, "warning", "info") }}
+              {% endif %}
+            </div>
+            <div class="display-6 fw-bold mb-1">{{ card.display }}</div>
+            <p class="small mw-text-secondary mb-2">{{ card.unit_label }}</p>
+            <details class="small mw-text-secondary">
+              <summary>Proveniência técnica e fórmula</summary>
+              <div class="mt-2">
+                <div><strong>Fonte:</strong> {{ card.provenance.source }}</div>
+                <div><strong>Inclusão:</strong> {{ card.provenance.inclusion_criteria }}</div>
+                <div><strong>Exclusão:</strong> {{ card.provenance.exclusion_criteria }}</div>
+                <div><strong>Fórmula:</strong> <code>{{ card.provenance.formula }}</code></div>
+              </div>
+            </details>
+          </article>
+        </div>
+      {% endfor %}
+    </div>
+
+    <section class="mw-card mb-4">
+      <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-2">
+        <h2 class="h3 mb-0">{{ dashboard.trend_comparison.title }}</h2>
+        {{ ui.badge("Análise Descritiva Académica", "warning", "info") }}
+      </div>
+      <div class="row g-3 mb-2">
+        <div class="col-12 col-md-6">
+          <div class="small mw-text-secondary">Período actual ({{ dashboard.trend_comparison.current_period_label }})</div>
+          <div class="h4 fw-bold mb-0">{{ dashboard.trend_comparison.current_display }}</div>
+        </div>
+        <div class="col-12 col-md-6">
+          <div class="small mw-text-secondary">Período anterior ({{ dashboard.trend_comparison.previous_period_label }})</div>
+          <div class="h4 fw-bold mb-0">{{ dashboard.trend_comparison.previous_display }}</div>
+        </div>
+      </div>
+      <p class="small mw-text-secondary mb-0">{{ dashboard.trend_comparison.descriptive_note }}</p>
+    </section>
+
+    <div class="row row-cols-1 row-cols-lg-2 g-3 mb-4">
+      <div class="col">
+        <section class="mw-card h-100">
+          <h2 class="h3 mb-2">Evolução Temporal</h2>
+          <canvas id="chart-temporal" class="mb-3" aria-label="Gráfico de evolução temporal agregada" role="img"></canvas>
+          {{ epi.render_breakdown(dashboard.temporal_series) }}
+        </section>
+      </div>
+      <div class="col">
+        <section class="mw-card h-100">
+          <h2 class="h3 mb-2">Distribuição por Origem (Triagem / Suspeita / Confirmada)</h2>
+          <canvas id="chart-origin" class="mb-3" aria-label="Gráfico de distribuição por origem do registo" role="img"></canvas>
+          {{ epi.render_breakdown(dashboard.origin_breakdown) }}
+        </section>
+      </div>
+    </div>
+
+    <div class="row row-cols-1 row-cols-lg-2 g-3 mb-4">
+      <div class="col">
+        <section class="mw-card h-100">
+          <h2 class="h3 mb-2">Distribuição Geográfica Agregada</h2>
+          <canvas id="chart-geo" class="mb-3" aria-label="Gráfico de distribuição geográfica agregada" role="img"></canvas>
+          {{ epi.render_breakdown(dashboard.geographic_breakdown) }}
+        </section>
+      </div>
+      <div class="col">
+        <section class="mw-card h-100">
+          <h2 class="h3 mb-2">Distribuição por Grupo Etário</h2>
+          <canvas id="chart-age" class="mb-3" aria-label="Gráfico de distribuição por grupo etário provisório" role="img"></canvas>
+          {{ epi.render_breakdown(dashboard.age_group_breakdown) }}
+        </section>
+      </div>
+    </div>
+
+    <section class="mw-card mb-4">
+      <h2 class="h3 mb-3">Distribuição por Condição / Síndrome Monitorizada</h2>
+      {{ epi.render_breakdown(dashboard.condition_breakdown) }}
+    </section>
+
+    <section class="mw-card mb-4">
+      <h2 class="h3 mb-2">Estatísticas Agregadas de Vacinação (CP06)</h2>
+      {{ ui.alert(dashboard.vaccination_coverage_notice, "info") }}
+      <div class="row row-cols-1 row-cols-lg-2 g-3">
+        <div class="col">{{ epi.render_breakdown(dashboard.vaccination_by_source) }}</div>
+        <div class="col">{{ epi.render_breakdown(dashboard.vaccination_by_vaccine) }}</div>
+      </div>
+    </section>
+  </div>
+
+  <script src="/static/vendor/chartjs/chart.umd.min.js" defer></script>
+  <script src="/static/js/epidemiology_charts.js" defer></script>
+{% endif %}
+{% endblock %}

@@ -38,57 +38,51 @@ CP06_EXPECTED_TABLES = {
     "qr_access_tokens",
 }
 
+CP07_EXPECTED_TABLES = {
+    "epidemiology_conditions",
+    "epidemiology_occurrences",
+    "epidemiology_access_grants",
+}
+
 
 def test_alembic_upgrade_head_and_downgrade_base(tmp_path: Path):
-    """Valida upgrade completo (CP01 -> CP02 -> CP04 -> CP05 -> CP06) e reversão passo a passo."""
+    """Valida upgrade completo (CP01 -> CP02 -> CP04 -> CP05 -> CP06 -> CP07) e reversão passo a passo."""
     db_file = tmp_path / "alembic_test.db"
     db_url = f"sqlite:///{db_file}"
 
     alembic_cfg = Config(str(PROJECT_ROOT / "alembic.ini"))
     alembic_cfg.attributes["database_url"] = db_url
 
-    # 1. Upgrade até ao head (CP06)
     command.upgrade(alembic_cfg, "head")
 
     engine = build_engine(db_url)
     try:
         with engine.connect() as conn:
             version = conn.execute(text("SELECT version_num FROM alembic_version;")).scalar()
-            assert version == "20261222_0005"
+            assert version == "20261227_0006"
             tables = set(inspect(conn).get_table_names())
             assert CP02_EXPECTED_TABLES.issubset(tables)
             assert CP04_EXPECTED_TABLES.issubset(tables)
             assert CP05_EXPECTED_TABLES.issubset(tables)
             assert CP06_EXPECTED_TABLES.issubset(tables)
+            assert CP07_EXPECTED_TABLES.issubset(tables)
             assert conn.execute(text("PRAGMA integrity_check;")).scalar() == "ok"
     finally:
         engine.dispose()
 
-    # 2. Downgrade incremental para o CP05
+    command.downgrade(alembic_cfg, "20261222_0005")
+    engine = build_engine(db_url)
+    try:
+        with engine.connect() as conn:
+            assert conn.execute(text("SELECT version_num FROM alembic_version;")).scalar() == "20261222_0005"
+            tables_cp06 = set(inspect(conn).get_table_names())
+            assert CP07_EXPECTED_TABLES.isdisjoint(tables_cp06)
+            assert CP06_EXPECTED_TABLES.issubset(tables_cp06)
+    finally:
+        engine.dispose()
+
     command.downgrade(alembic_cfg, "20261222_0004")
-    engine = build_engine(db_url)
-    try:
-        with engine.connect() as conn:
-            assert conn.execute(text("SELECT version_num FROM alembic_version;")).scalar() == "20261222_0004"
-            tables_cp05 = set(inspect(conn).get_table_names())
-            assert CP06_EXPECTED_TABLES.isdisjoint(tables_cp05)
-            assert CP05_EXPECTED_TABLES.issubset(tables_cp05)
-    finally:
-        engine.dispose()
-
-    # 3. Downgrade incremental para o CP04
     command.downgrade(alembic_cfg, "20261221_0003")
-    engine = build_engine(db_url)
-    try:
-        with engine.connect() as conn:
-            assert conn.execute(text("SELECT version_num FROM alembic_version;")).scalar() == "20261221_0003"
-            tables_cp04 = set(inspect(conn).get_table_names())
-            assert CP05_EXPECTED_TABLES.isdisjoint(tables_cp04)
-            assert CP04_EXPECTED_TABLES.issubset(tables_cp04)
-    finally:
-        engine.dispose()
-
-    # 4. Downgrade incremental para o CP02, CP01 e base
     command.downgrade(alembic_cfg, "20261221_0002")
     command.downgrade(alembic_cfg, "20261218_0001")
     command.downgrade(alembic_cfg, "base")

@@ -8,12 +8,14 @@ from fastapi.staticfiles import StaticFiles
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from app.api.v1.auth import router as auth_api_router
+from app.api.v1.epidemiology import router as epidemiology_api_router
 from app.api.v1.health import router as health_router
 from app.core.config import settings
 from app.core.logging import configure_logging
 from app.routers.admin import router as admin_router
 from app.routers.appointments import router as appointments_router
 from app.routers.auth import router as auth_router
+from app.routers.epidemiology import router as epidemiology_router
 from app.routers.profile import router as profile_router
 from app.routers.templates import render_template
 from app.routers.triage import router as triage_router
@@ -47,6 +49,7 @@ NO_STORE_PREFIXES = (
     "/triage",
     "/appointments",
     "/vaccination",
+    "/epidemiology",
 )
 
 STRICT_NO_REFERRER_PREFIXES = (
@@ -180,6 +183,7 @@ def create_app() -> FastAPI:
         logger.warning("Directório de ficheiros estáticos não encontrado: %s", STATIC_DIR)
 
     application.include_router(health_router)
+    application.include_router(epidemiology_api_router)
     application.include_router(auth_api_router)
     application.include_router(web_router)
     application.include_router(auth_router)
@@ -187,6 +191,7 @@ def create_app() -> FastAPI:
     application.include_router(triage_router)
     application.include_router(appointments_router)
     application.include_router(vaccination_router)
+    application.include_router(epidemiology_router)
     application.include_router(admin_router)
 
     return application

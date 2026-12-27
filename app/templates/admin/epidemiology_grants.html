@@ -1,0 +1,107 @@
+{% extends "layouts/app.html" %}
+{% import "components/ui.html" as ui %}
+
+{% block title %}Autorizações Epidemiológicas — {{ app_name }}{% endblock %}
+
+{% block content %}
+{{ ui.page_header(
+  "Autorizações de Vigilância Epidemiológica",
+  "Acesso explícito e auditável ao painel, exportação agregada e taxonomia (CT-EPI-10).",
+  "RBAC Granular",
+  "secondary"
+) }}
+
+{{ ui.alert(
+  "Princípio de menor privilégio: nenhum administrador ou profissional adquire acesso automático ao painel epidemiológico sem autorização explícita activa.",
+  "info"
+) }}
+
+{% if error_message %}
+  {{ ui.alert(error_message, "danger") }}
+{% endif %}
+{% if success_message %}
+  {{ ui.alert(success_message, "success") }}
+{% endif %}
+
+<section class="mw-card mb-4">
+  <h2 class="h3 mb-3">Atribuir ou Actualizar Autorização</h2>
+  <form method="post" action="/admin/epidemiology/grants">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <div class="row g-3 mb-3">
+      <div class="col-12 col-md-6">
+        <label for="user_id" class="form-label">Utilizador elegível (Admin ou Profissional Verificado)</label>
+        <select id="user_id" name="user_id" class="form-select" required>
+          {% for u in eligible_users %}
+            <option value="{{ u.id }}">{{ u.full_name }} ({{ u.role }} — {{ u.phone }})</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-12 col-md-6">
+        <label for="notes" class="form-label">Justificação institucional (opcional)</label>
+        <input id="notes" name="notes" type="text" maxlength="255" class="form-control">
+      </div>
+    </div>
+
+    <div class="d-flex flex-wrap gap-3 mb-3">
+      <div class="form-check">
+        <input id="can_view_dashboard" name="can_view_dashboard" type="checkbox" value="1" class="form-check-input" checked>
+        <label for="can_view_dashboard" class="form-check-label">Consultar painel e API agregada</label>
+      </div>
+      <div class="form-check">
+        <input id="can_export_reports" name="can_export_reports" type="checkbox" value="1" class="form-check-input">
+        <label for="can_export_reports" class="form-check-label">Exportar relatórios CSV agregados</label>
+      </div>
+      <div class="form-check">
+        <input id="can_manage_taxonomy" name="can_manage_taxonomy" type="checkbox" value="1" class="form-check-input">
+        <label for="can_manage_taxonomy" class="form-check-label">Gerir taxonomia epidemiológica</label>
+      </div>
+      <div class="form-check">
+        <input id="is_active" name="is_active" type="checkbox" value="1" class="form-check-input" checked>
+        <label for="is_active" class="form-check-label">Autorização activa</label>
+      </div>
+    </div>
+
+    <button type="submit" class="btn btn-primary">Guardar autorização</button>
+  </form>
+</section>
+
+<section class="mw-card">
+  <h2 class="h3 mb-3">Autorizações Registadas</h2>
+  {% if grants %}
+    <div class="table-responsive">
+      <table class="table mw-table">
+        <thead>
+          <tr>
+            <th scope="col">Utilizador</th>
+            <th scope="col">Perfil</th>
+            <th scope="col">Painel</th>
+            <th scope="col">Exportação</th>
+            <th scope="col">Taxonomia</th>
+            <th scope="col">Estado</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for g in grants %}
+            <tr>
+              <td>{{ g.user.full_name }}</td>
+              <td>{{ g.user.role }}</td>
+              <td>{{ "Sim" if g.can_view_dashboard else "Não" }}</td>
+              <td>{{ "Sim" if g.can_export_reports else "Não" }}</td>
+              <td>{{ "Sim" if g.can_manage_taxonomy else "Não" }}</td>
+              <td>
+                {% if g.is_active %}
+                  {{ ui.badge("Activa", "success", "check") }}
+                {% else %}
+                  {{ ui.badge("Revogada", "danger", "danger") }}
+                {% endif %}
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    {{ ui.empty_state("Sem autorizações epidemiológicas activas", "Atribua permissão explícita acima para habilitar acesso ao painel.") }}
+  {% endif %}
+</section>
+{% endblock %}

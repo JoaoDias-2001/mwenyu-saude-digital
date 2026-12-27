@@ -8,6 +8,11 @@ from app.models.appointment import (
 from app.models.audit import AuditLog
 from app.models.base import Base, TimestampMixin
 from app.models.consent import ConsentRecord
+from app.models.epidemiology import (
+    EpidemiologyAccessGrant,
+    EpidemiologyCondition,
+    EpidemiologyOccurrence,
+)
 from app.models.health_unit import HealthUnit
 from app.models.session import UserSession
 from app.models.triage import TriageAnswer, TriageResult, TriageRule, TriageSession
@@ -25,6 +30,9 @@ __all__ = [
     "Base",
     "ConsentRecord",
     "ConsultationMessage",
+    "EpidemiologyAccessGrant",
+    "EpidemiologyCondition",
+    "EpidemiologyOccurrence",
     "HealthUnit",
     "PatientProfile",
     "ProfessionalAvailability",

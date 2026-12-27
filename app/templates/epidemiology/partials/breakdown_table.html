@@ -1,0 +1,49 @@
+{% import "components/ui.html" as ui %}
+
+{% macro render_breakdown(breakdown) -%}
+  <h3 class="h6 fw-bold mb-2">{{ breakdown.title }}</h3>
+  {% if breakdown.granularity_note %}
+    <p class="small mw-text-secondary mb-2">{{ breakdown.granularity_note }}</p>
+  {% endif %}
+  {% if breakdown.items %}
+    <div class="table-responsive">
+      <table class="table mw-table">
+        <thead>
+          <tr>
+            <th scope="col">Categoria</th>
+            <th scope="col">Valor Protegido</th>
+            <th scope="col">Estado Estatístico</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for cell in breakdown.items %}
+            <tr>
+              <td>{{ cell.label }}</td>
+              <td class="fw-semibold">{{ cell.display }}</td>
+              <td>
+                {% if cell.suppressed %}
+                  {{ ui.badge("Suprimido (Privacidade)", "offline", "shield") }}
+                {% else %}
+                  {{ ui.badge("Agregado", "success", "check") }}
+                {% endif %}
+              </td>
+            </tr>
+          {% endfor %}
+          <tr>
+            <th scope="row">Total da secção</th>
+            <td class="fw-bold">{{ breakdown.total_display }}</td>
+            <td>
+              {% if breakdown.total_suppressed %}
+                {{ ui.badge("Total Suprimido", "offline", "shield") }}
+              {% else %}
+                {{ ui.badge("Protegido", "secondary", "check") }}
+              {% endif %}
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <p class="small mw-text-secondary mb-0">Sem observações registadas para os filtros actuais.</p>
+  {% endif %}
+{%- endmacro %}

@@ -1,0 +1,86 @@
+{% extends "layouts/app.html" %}
+{% import "components/ui.html" as ui %}
+
+{% block title %}Taxonomia Epidemiológica — {{ app_name }}{% endblock %}
+
+{% block content %}
+{{ ui.page_header(
+  "Taxonomia Epidemiológica Configurável",
+  "Versionamento auditável de condições sintéticas monitorizadas (PV-03 pendente).",
+  "DEMO_ACADEMICO",
+  "warning"
+) }}
+
+{{ ui.alert(pv03_notice, "warning") }}
+
+{% if error_message %}
+  {{ ui.alert(error_message, "danger") }}
+{% endif %}
+{% if success_message %}
+  {{ ui.alert(success_message, "success") }}
+{% endif %}
+
+<section class="mw-card mb-4">
+  <h2 class="h3 mb-3">Nova Condição Demonstrativa (v1)</h2>
+  <form method="post" action="/epidemiology/taxonomy">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <div class="row g-3 mb-3">
+      <div class="col-12 col-md-4">
+        <label for="code" class="form-label">Código único</label>
+        <input id="code" name="code" type="text" maxlength="40" class="form-control" required placeholder="Ex.: EPI-DEMO-NOVO">
+      </div>
+      <div class="col-12 col-md-4">
+        <label for="name" class="form-label">Designação demonstrativa</label>
+        <input id="name" name="name" type="text" maxlength="150" class="form-control" required>
+      </div>
+      <div class="col-12 col-md-4">
+        <label for="category" class="form-label">Categoria</label>
+        <input id="category" name="category" type="text" maxlength="80" class="form-control" required placeholder="Ex.: SINDROME_DEMO">
+      </div>
+    </div>
+    <div class="row g-3 mb-3">
+      <div class="col-12 col-md-4">
+        <label for="triage_complaint_code" class="form-label">Código de queixa da triagem (opcional)</label>
+        <input id="triage_complaint_code" name="triage_complaint_code" type="text" maxlength="60" class="form-control" placeholder="Ex.: FEBRE_DEMO">
+      </div>
+      <div class="col-12 col-md-8">
+        <label for="description" class="form-label">Descrição técnica</label>
+        <input id="description" name="description" type="text" maxlength="500" class="form-control">
+      </div>
+    </div>
+    <button type="submit" class="btn btn-primary">Criar condição demonstrativa</button>
+  </form>
+</section>
+
+<section class="mw-card mb-4">
+  <h2 class="h3 mb-3">Versões Registadas</h2>
+  <div class="table-responsive">
+    <table class="table mw-table">
+      <thead>
+        <tr>
+          <th scope="col">Código / Versão</th>
+          <th scope="col">Nome</th>
+          <th scope="col">Categoria</th>
+          <th scope="col">Mapeamento Triagem</th>
+          <th scope="col">Validação</th>
+          <th scope="col">Estado</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for cond in conditions %}
+          <tr>
+            <td><code>{{ cond.code }}</code> v{{ cond.version }}</td>
+            <td>{{ cond.name }}</td>
+            <td>{{ cond.category }}</td>
+            <td><code>{{ cond.triage_complaint_code or "—" }}</code></td>
+            <td>{{ ui.badge(cond.validation_status, "warning", "warning") }}</td>
+            <td>{{ "Activa" if cond.is_active else "Inactiva" }}</td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<a class="btn btn-outline-secondary" href="/epidemiology">Voltar ao painel epidemiológico</a>
+{% endblock %}

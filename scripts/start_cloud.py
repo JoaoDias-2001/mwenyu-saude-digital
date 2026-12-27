@@ -23,14 +23,11 @@ def _run_module(module: str, *args: str, allow_conflict: bool = False) -> None:
 
 
 def main() -> int:
-    # 1. Aplicar migrações Alembic até à revisão actual (CP06)
     _run_module("alembic", "upgrade", "head")
-
-    # 2. Semear dados sintéticos DEMO_ACADEMICO (idempotentes)
     _run_module("scripts.seed_demo_triage_rules")
     _run_module("scripts.seed_demo_vaccines")
+    _run_module("scripts.seed_demo_epidemiology")
 
-    # 3. Criar conta ADMIN inicial via variáveis de ambiente (sem credenciais no código)
     admin_phone = os.getenv("BOOTSTRAP_ADMIN_PHONE", "").strip()
     admin_password = os.getenv("BOOTSTRAP_ADMIN_PASSWORD", "").strip()
     if admin_phone and admin_password:
@@ -49,7 +46,6 @@ def main() -> int:
             allow_conflict=True,
         )
 
-    # 4. Arrancar Uvicorn atrás de proxy HTTPS (essencial para URLs https:// no QR Code)
     port = os.getenv("PORT", "8000")
     os.execvp(
         sys.executable,

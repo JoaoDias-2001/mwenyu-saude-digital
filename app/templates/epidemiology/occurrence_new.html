@@ -1,0 +1,110 @@
+{% extends "layouts/app.html" %}
+{% import "components/ui.html" as ui %}
+
+{% block title %}Registar Ocorrência Epidemiológica — {{ app_name }}{% endblock %}
+
+{% block content %}
+{{ ui.page_header(
+  "Registo Desidentificado de Ocorrência Epidemiológica",
+  "Registo exclusivamente desidentificado (SUSPECT ou CONFIRMED) sem dados nominais de paciente.",
+  "DEMO_ACADEMICO (PV-03)",
+  "warning"
+) }}
+
+{{ ui.alert(pv03_notice, "warning") }}
+
+{% if error_message %}
+  {{ ui.alert(error_message, "danger") }}
+{% endif %}
+{% if success_message %}
+  {{ ui.alert(success_message, "success") }}
+{% endif %}
+
+<section class="mw-card mb-4">
+  <h2 class="h3 mb-3">Dados Agregáveis da Ocorrência</h2>
+  <form method="post" action="/professional/epidemiology/occurrences/new">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <input type="hidden" name="client_operation_id" value="{{ client_operation_id }}">
+
+    <div class="row g-3 mb-3">
+      <div class="col-12 col-md-6">
+        <label for="condition_id" class="form-label">Condição monitorizada (taxonomia activa)</label>
+        <select id="condition_id" name="condition_id" class="form-select" required>
+          {% for cond in conditions %}
+            <option value="{{ cond.id }}">{{ cond.code }} v{{ cond.version }} — {{ cond.name }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-6 col-md-3">
+        <label for="classification_origin" class="form-label">Classificação</label>
+        <select id="classification_origin" name="classification_origin" class="form-select" required>
+          <option value="SUSPECT">SUSPECT (Suspeita)</option>
+          <option value="CONFIRMED">CONFIRMED (Confirmada)</option>
+        </select>
+      </div>
+      <div class="col-6 col-md-3">
+        <label for="event_date" class="form-label">Data do evento</label>
+        <input id="event_date" name="event_date" type="date" value="{{ today_iso }}" max="{{ today_iso }}" class="form-control" required>
+      </div>
+    </div>
+
+    <div class="row g-3 mb-3">
+      <div class="col-12 col-md-4">
+        <label for="province" class="form-label">Província</label>
+        <input id="province" name="province" type="text" maxlength="80" class="form-control" value="{{ default_province }}" required>
+      </div>
+      <div class="col-12 col-md-4">
+        <label for="municipality" class="form-label">Município</label>
+        <input id="municipality" name="municipality" type="text" maxlength="80" class="form-control" value="{{ default_municipality }}" required>
+      </div>
+      <div class="col-12 col-md-4">
+        <label for="commune" class="form-label">Comuna (opcional)</label>
+        <input id="commune" name="commune" type="text" maxlength="80" class="form-control">
+      </div>
+    </div>
+
+    <div class="row g-3 mb-3">
+      <div class="col-6 col-md-4">
+        <label for="age_group" class="form-label">Faixa etária (provisória)</label>
+        <select id="age_group" name="age_group" class="form-select">
+          {% for grp in age_groups %}
+            <option value="{{ grp }}">{{ age_group_labels.get(grp, grp) }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-6 col-md-4">
+        <label for="sex" class="form-label">Sexo</label>
+        <select id="sex" name="sex" class="form-select">
+          {% for sv in sex_values %}
+            <option value="{{ sv }}">{{ sex_labels.get(sv, sv) }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-12 col-md-4">
+        <label for="health_unit_id" class="form-label">Unidade sanitária</label>
+        <select id="health_unit_id" name="health_unit_id" class="form-select">
+          <option value="">Unidade do profissional</option>
+          {% for unit in health_units %}
+            <option value="{{ unit.id }}" {% if default_health_unit_id == unit.id %}selected{% endif %}>
+              {{ unit.name }} ({{ unit.province }})
+            </option>
+          {% endfor %}
+        </select>
+      </div>
+    </div>
+
+    <div class="mb-3">
+      <label for="confirmation_basis" class="form-label">Base de confirmação (obrigatória se escolher CONFIRMED; sem dados pessoais)</label>
+      <input id="confirmation_basis" name="confirmation_basis" type="text" maxlength="255" class="form-control" placeholder="Ex.: Critério laboratorial ou clínico documentado">
+    </div>
+
+    <div class="d-flex flex-wrap gap-2">
+      <button type="submit" class="btn btn-primary">Registar ocorrência desidentificada</button>
+      {% if has_dashboard_grant %}
+        <a class="btn btn-outline-primary" href="/epidemiology">Abrir painel epidemiológico</a>
+      {% endif %}
+      <a class="btn btn-outline-secondary" href="/professional/dashboard">Voltar ao painel clínico</a>
+    </div>
+  </form>
+</section>
+{% endblock %}
