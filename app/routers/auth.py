@@ -6,6 +6,11 @@ from sqlalchemy.orm import Session
 from app.core.config import settings
 from app.core.database import get_db
 from app.core.permissions import get_client_ip, get_optional_session, require_csrf_web
+from app.core.rate_limit import (
+    check_login_ip_rate_limit,
+    clear_login_ip_failures,
+    record_login_ip_failure,
+)
 from app.core.security import clear_session_cookie, set_session_cookie
 from app.models.session import UserSession
 from app.models.user import SEX_OPTIONS, User
@@ -17,6 +22,7 @@ from app.routers.templates import (
 )
 from app.schemas.auth import LoginInput, PatientRegisterInput, ProfessionalRegisterInput
 from app.services.admin_service import AdminService
+from app.services.audit_service import AuditService
 from app.services.auth_service import AuthService
 from app.services.exceptions import (
     AccountLockedError,
@@ -262,16 +268,41 @@ def login_submit(
     password: str = Form(...),
     db: Session = Depends(get_db),
 ):
+    client_ip = get_client_ip(request)
+    retry_after = check_login_ip_rate_limit(client_ip)
+    if retry_after is not None:
+        AuditService.record_event(
+            db,
+            action="LOGIN_RATE_LIMITED",
+            entity_type="Auth",
+            outcome="DENIED",
+            metadata={"retry_after_seconds": retry_after},
+            ip_address=client_ip,
+            commit=True,
+        )
+        resp_429 = render_template(
+            request,
+            "auth/login.html",
+            {
+                "error": "Demasiadas tentativas de início de sessão a partir desta ligação. Aguarde antes de tentar novamente.",
+                "identifier": identifier,
+            },
+            status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+        )
+        resp_429.headers["Retry-After"] = str(retry_after)
+        return resp_429
+
     try:
         payload = LoginInput(identifier=identifier, password=password)
         user, raw_token, _new_session = AuthService.authenticate_user(
             db,
             payload,
-            ip_address=get_client_ip(request),
+            ip_address=client_ip,
             user_agent=request.headers.get("user-agent"),
             previous_raw_token=request.cookies.get(settings.session_cookie_name),
         )
     except ValidationError as exc:
+        record_login_ip_failure(client_ip)
         return render_template(
             request,
             "auth/login.html",
@@ -279,6 +310,7 @@ def login_submit(
             status_code=status.HTTP_400_BAD_REQUEST,
         )
     except AccountLockedError as exc:
+        record_login_ip_failure(client_ip)
         return render_template(
             request,
             "auth/login.html",
@@ -286,6 +318,7 @@ def login_submit(
             status_code=status.HTTP_423_LOCKED,
         )
     except AuthenticationError as exc:
+        record_login_ip_failure(client_ip)
         return render_template(
             request,
             "auth/login.html",
@@ -293,6 +326,7 @@ def login_submit(
             status_code=status.HTTP_401_UNAUTHORIZED,
         )
 
+    clear_login_ip_failures(client_ip)
     redirect = RedirectResponse(
         url=_dashboard_url_for_user(user),
         status_code=status.HTTP_303_SEE_OTHER,

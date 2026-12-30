@@ -4,8 +4,8 @@ from __future__ import annotations
 
 import hashlib
 from pathlib import Path
-from urllib.error import URLError
-from urllib.request import Request, urlopen
+
+import httpx
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 VENDOR_DIR = PROJECT_ROOT / "app" / "static" / "vendor"
@@ -56,13 +56,20 @@ ASSETS = [
 
 def _download_asset(urls: list[str]) -> tuple[bytes, str]:
     last_err: Exception | None = None
-    for url in urls:
-        try:
-            req = Request(url, headers={"User-Agent": "MWENYU-Vendor-Fetcher/1.0"})
-            with urlopen(req, timeout=30) as resp:
-                return resp.read(), url
-        except (URLError, OSError) as exc:
-            last_err = exc
+    with httpx.Client(
+        timeout=30.0,
+        follow_redirects=True,
+        headers={"User-Agent": "MWENYU-Vendor-Fetcher/1.0"},
+    ) as client:
+        for url in urls:
+            if not url.startswith("https://"):
+                raise ValueError(f"Apenas URLs HTTPS são permitidas: {url}")
+            try:
+                resp = client.get(url)
+                resp.raise_for_status()
+                return resp.content, url
+            except httpx.HTTPError as exc:
+                last_err = exc
     raise RuntimeError(f"Falha ao descarregar asset de todas as fontes: {last_err}")
 
 

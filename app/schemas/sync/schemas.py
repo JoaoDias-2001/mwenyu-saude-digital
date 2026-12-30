@@ -3,7 +3,7 @@ import json
 import re
 from typing import Any
 
-from pydantic import BaseModel, Field, field_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 SAFE_ID_RE = re.compile(r"^[A-Za-z0-9._:-]{4,128}$")
 MAX_BATCH_SIZE = 25
@@ -11,6 +11,8 @@ MAX_OPERATION_PAYLOAD_BYTES = 16384
 
 
 class SyncOperationItemInput(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
     operation_id: str = Field(min_length=4, max_length=64)
     idempotency_key: str = Field(min_length=4, max_length=128)
     operation_type: str = Field(min_length=3, max_length=60)
@@ -47,6 +49,8 @@ class SyncOperationItemInput(BaseModel):
 
 
 class SyncPushRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
     operations: list[SyncOperationItemInput] = Field(min_length=1, max_length=MAX_BATCH_SIZE)
 
 

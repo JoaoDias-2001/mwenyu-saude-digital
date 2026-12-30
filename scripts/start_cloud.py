@@ -46,7 +46,11 @@ def main() -> int:
             allow_conflict=True,
         )
 
-    port = os.getenv("PORT", "8000")
+    # Segurança por defeito: loopback localmente; na nuvem (Render/Docker) configurar HOST explicitamente
+    bind_host = os.getenv("HOST", "127.0.0.1").strip() or "127.0.0.1"
+    port = os.getenv("PORT", "8000").strip() or "8000"
+    forwarded_ips = os.getenv("FORWARDED_ALLOW_IPS", "127.0.0.1").strip() or "127.0.0.1"
+
     os.execvp(
         sys.executable,
         [
@@ -55,12 +59,12 @@ def main() -> int:
             "uvicorn",
             "app.main:app",
             "--host",
-            "0.0.0.0",
+            bind_host,
             "--port",
             port,
             "--proxy-headers",
             "--forwarded-allow-ips",
-            "*",
+            forwarded_ips,
         ],
     )
     return 0
