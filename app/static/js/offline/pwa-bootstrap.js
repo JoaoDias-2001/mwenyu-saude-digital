@@ -60,6 +60,36 @@
     });
   }
 
+
+  function bindLogoutCleanup() {
+    const logoutForm = document.querySelector('form[action="/auth/logout"]');
+    if (!logoutForm) {
+      return;
+    }
+    logoutForm.addEventListener("submit", function () {
+      try {
+        const ctx = global.MwenyuSyncEngine ? global.MwenyuSyncEngine.readUserContext() : null;
+        if (!ctx || !ctx.userScope || !global.MwenyuOutbox) {
+          return;
+        }
+        // CT-SYNC-06 / RNF-OFF-04: remove rascunhos locais e operações já sincronizadas ao encerrar sessão
+        global.MwenyuOutbox.clearSyncedOperations(ctx.userScope).catch(function () {});
+        global.MwenyuOutbox
+          .listDrafts(ctx.userScope)
+          .then(function (drafts) {
+            return Promise.all(
+              (drafts || []).map(function (dr) {
+                return global.MwenyuOutbox.deleteDraft(ctx.userScope, dr.draft_id);
+              })
+            );
+          })
+          .catch(function () {});
+      } catch (_err) {
+        // Nunca bloquear o logout por falha de limpeza local
+      }
+    });
+  }
+
   function bootSyncLifecycle() {
     if (global.MwenyuSyncUi) {
       global.MwenyuSyncUi.init();
@@ -73,6 +103,7 @@
       global.MwenyuOfflineDb.requestPersistenceIfSupported();
     }
 
+    bindLogoutCleanup();
     global.MwenyuSyncEngine.syncNow("startup");
 
     window.addEventListener("online", function () {

@@ -116,7 +116,7 @@ def _receipt_to_result(receipt: SyncOperationReceipt, *, replayed: bool) -> Sync
         replayed=replayed,
         entity_type=receipt.entity_type,
         entity_id=receipt.entity_id,
-        result_code=receipt.result_code,
+        result_code="ALREADY_SYNCED" if (replayed and receipt.status == "SYNCED") else receipt.result_code,
         result_message=receipt.result_message,
         conflict_reason=receipt.conflict_reason,
         processed_at_utc=ensure_utc(receipt.processed_at),

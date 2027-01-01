@@ -1,10 +1,10 @@
 {
   "bomFormat": "CycloneDX",
   "specVersion": "1.5",
-  "serialNumber": "urn:uuid:fb5b1124-5c06-4b7d-8de8-5c014c483f52",
+  "serialNumber": "urn:uuid:75b8170c-05f9-48df-8f65-db7e7169d153",
   "version": 1,
   "metadata": {
-    "timestamp": "2026-12-30T13:14:15.973673+00:00",
+    "timestamp": "2026-12-30T13:55:53.313502+00:00",
     "component": {
       "type": "application",
       "name": "mwenyu-saude-digital",
@@ -130,6 +130,19 @@
       "name": "colorama",
       "version": "0.4.6",
       "purl": "pkg:pypi/colorama@0.4.6"
+    },
+    {
+      "type": "library",
+      "name": "coverage",
+      "version": "7.18.1",
+      "purl": "pkg:pypi/coverage@7.18.1",
+      "licenses": [
+        {
+          "license": {
+            "name": "Apache-2.0"
+          }
+        }
+      ]
     },
     {
       "type": "library",
@@ -424,6 +437,12 @@
       "name": "pytest",
       "version": "9.2.0",
       "purl": "pkg:pypi/pytest@9.2.0"
+    },
+    {
+      "type": "library",
+      "name": "pytest-cov",
+      "version": "7.1.0",
+      "purl": "pkg:pypi/pytest-cov@7.1.0"
     },
     {
       "type": "library",

@@ -1,42 +1,47 @@
 # MWENYU Saúde Digital — Matriz de Rastreabilidade
 
 **Documento:** `docs/08_MATRIZ_DE_RASTREABILIDADE.md`  
-**Estado:** `EM VALIDAÇÃO (CP00)`  
-**Finalidade:** Garantir rastreabilidade bidireccional completa entre objectivos académicos, requisitos funcionais/não funcionais, módulos arquitectónicos, entidades de dados, checkpoints e casos de teste.
+**Estado:** `VALIDADO NO CP10 (30/12/2026 — Protótipo Académico; PV-01, PV-02, PV-03 e PV-06 pendentes)`  
+**Finalidade:** Garantir rastreabilidade bidireccional completa entre objectivos académicos, requisitos funcionais/não funcionais, módulos arquitectónicos, entidades de dados, checkpoints, ficheiros de teste e evidências reproduzíveis.
 
 ---
 
-## 1. Matriz Principal de Rastreabilidade (Objectivos → Requisitos → Módulos → Testes)
+## 1. Matriz Principal de Rastreabilidade (Objectivos → Requisitos → Módulos → Testes → Estado)
 
-| Objectivo | Requisitos Associados | Módulo | Entidades Principais | Checkpoint | Casos de Teste (`docs/09`) |
+| Objectivo | Requisitos Associados | Módulo / Componentes Reais | Entidades Principais | Checkpoint | Casos de Teste (`docs/09`) e Suites Pytest | Estado CP10 |
+|---|---|---|---|---|---|---|
+| **OBJ-01** (Triagem determinística de sintomas) | `RF-TRI-01` a `RF-TRI-10`, `RNF-UX-02` | `app/services/triage/`, `app/routers/triage.py`, `app/templates/triage/` | `TriageRule`, `TriageSession`, `TriageAnswer`, `TriageResult` | `CP04` | `CT-TRI-01..06` (`tests/test_triage_cp04.py`), `CT-INT-01` (`tests/test_validation_e2e_cp10.py`) | **PASSOU** *(regras `DEMO_ACADEMICO`; `PV-01` pendente)* |
+| **OBJ-02** (Telemedicina e gestão de consultas) | `RF-TEL-01` a `RF-TEL-09` | `app/services/appointments/`, `app/services/telemedicine/`, `app/routers/appointments.py` | `ProfessionalAvailability`, `Appointment`, `ConsultationMessage` | `CP05` | `CT-TEL-01..05`, `CT-COM-01..03` (`tests/test_models_cp05.py`, `tests/test_services_cp05.py`, `tests/test_appointments_cp05.py`, `tests/test_validation_e2e_cp10.py`) | **PASSOU** |
+| **OBJ-03** (Carteira digital de vacinação e QR) | `RF-VAC-01` a `RF-VAC-09`, `RNF-SEG-11` | `app/services/vaccination/`, `app/routers/vaccination.py`, `app/templates/vaccination/` | `VaccineCatalog`, `VaccinationRecord`, `VaccinationRecordCorrection`, `QRAccessToken`, `AuditLog` | `CP06`, `CP09` | `CT-VAC-01..04`, `CT-QR-01..04` (`tests/test_models_cp06.py`, `tests/test_services_cp06.py`, `tests/test_vaccination_cp06.py`, `tests/test_validation_e2e_cp10.py`); `CT-QR-05` ver Secção 2 | **PASSOU** *(catálogo `DEMO_ACADEMICO`; `PV-02` pendente; ver nota `DEF-CP10-04` em `CT-QR-05`)* |
+| **OBJ-04** (Monitoramento epidemiológico agregado) | `RF-EPI-01` a `RF-EPI-08`, `RNF-SEG-08` | `app/services/epidemiology/`, `app/api/v1/epidemiology/`, `app/routers/epidemiology/` | `EpidemiologyCondition`, `EpidemiologyOccurrence`, `EpidemiologyAccessGrant`, `HealthUnit` | `CP07` | `CT-EPI-01..05` + `CT-EPI-06..11` (`tests/test_epidemiology_core_cp07.py`, `tests/test_epidemiology_http_cp07.py`) | **PASSOU** *(taxonomia `DEMO_ACADEMICO` e `k=5` provisório; `PV-03` pendente)* |
+| **OBJ-05** (Conectividade limitada e sincronização) | `RF-OFF-01` a `RF-OFF-07`, `RNF-OFF-01` a `RNF-OFF-05` | `app/api/v1/sync/`, `app/services/sync/`, `app/static/pwa/`, `app/static/js/offline/` | `SyncOperationReceipt`, `TriageSession`, `Appointment`, `ConsultationMessage`, `VaccinationRecord`, `EpidemiologyOccurrence` | `CP08`, `CP10` | `CT-SYNC-01..07`, `CT-OFF-01..20`, `SIM-NET-01..06` (`tests/test_sync_backend_cp08.py`, `tests/test_pwa_and_offline_cp08.py`, `tests/test_validation_e2e_cp10.py`) | **PASSOU** *(contratos/API e invariantes PWA validados; ver nota `DEF-CP10-05` para simulação visual DevTools)* |
+| **OBJ-06** (Segurança, RBAC, auditoria e UX acessível) | `RF-AUT-01..06`, `RF-ADM-01..06`, `RNF-ARQ-01..04`, `RNF-UX-01..06`, `RNF-SEG-01..11`, `RNF-MAN-01..03` | `app/core/`, `app/services/auth_service.py`, `app/services/audit_service.py`, `app/routers/admin.py`, `app/templates/layouts/` | `User`, `PatientProfile`, `ProfessionalProfile`, `HealthUnit`, `ConsentRecord`, `AuditLog`, `UserSession` | `CP01`, `CP02`, `CP03`, `CP09`, `CP10`, `CP11` | `CT-AUT-01..05`, `CT-PERM-01..05`, `CT-SEG-01..07`, `CT-SEC-01..22`, `CT-UX-01..04`, `CT-INT-01..03` (`tests/test_auth.py`, `tests/test_permissions.py`, `tests/test_ux_cp03.py`, `tests/test_security_core_cp02.py`, `tests/test_security_cp02.py`, `tests/test_security_hardening_cp09.py`, `tests/test_migrations.py`, `tests/test_validation_e2e_cp10.py`) | **PASSOU** *(0 CVEs, 0 Bandit Med/High, 0 segredos; `PV-06` pendente)* |
+
+---
+
+## 2. Rastreabilidade Detalhada por Requisito Crítico de Segurança, Integridade e Offline
+
+| Requisito | Mecanismo Arquitectónico (`docs/04`) | Controlo de Dados (`docs/05`) | Critério (`docs/09`) | Ficheiro / Evidência Reproduzível | Estado CP10 |
 |---|---|---|---|---|---|
-| **OBJ-01** (Triagem determinística de sintomas) | `RF-TRI-01` a `RF-TRI-10`, `RNF-UX-02` | `MOD-TRIAGE` | `TriageRule`, `TriageSession`, `TriageAnswer`, `TriageResult` | `CP04` | `CT-TRI-01` a `CT-TRI-06`, `CT-INT-01` |
-| **OBJ-02** (Telemedicina e gestão de consultas) | `RF-TEL-01` a `RF-TEL-09` | `MOD-TELEMED` | `ProfessionalAvailability`, `Appointment`, `ConsultationMessage` | `CP05` | `CT-TEL-01` a `CT-TEL-05`, `CT-COM-01` a `CT-COM-03` |
-| **OBJ-03** (Carteira digital de vacinação e QR) | `RF-VAC-01` a `RF-VAC-09`, `RNF-SEG-11` | `MOD-VACCINE` | `Vaccine`, `VaccinationRecord`, `QRAccessToken`, `AuditLog` | `CP06`, `CP09` | `CT-VAC-01` a `CT-VAC-04`, `CT-QR-01` a `CT-QR-05` |
-| **OBJ-04** (Monitoramento epidemiológico agregado) | `RF-EPI-01` a `RF-EPI-08`, `RNF-SEG-08` | `MOD-EPIDEMIO` | `EpidemiologicalRecord`, `HealthUnit` | `CP07` | `CT-EPI-01` a `CT-EPI-05` |
-| **OBJ-05** (Conectividade limitada e sincronização) | `RF-OFF-01` a `RF-OFF-07`, `RNF-OFF-01` a `RNF-OFF-05` | `MOD-SYNC` | `TriageSession`, `Appointment`, `ConsultationMessage`, `VaccinationRecord`, `EpidemiologicalRecord` (`client_operation_id`) | `CP08`, `CP10` | `CT-SYNC-01` a `CT-SYNC-07`, `SIM-NET-01` a `SIM-NET-06` |
-| **OBJ-06** (Segurança, RBAC, auditoria e UX acessível) | `RF-AUT-01` a `RF-AUT-06`, `RF-ADM-01` a `RF-ADM-06`, `RNF-ARQ-01` a `RNF-ARQ-04`, `RNF-UX-01` a `RNF-UX-06`, `RNF-SEG-01` a `RNF-SEG-11`, `RNF-MAN-01` a `RNF-MAN-03` | `MOD-CORE`, `MOD-AUTH`, `MOD-ADMIN` | `User`, `PatientProfile`, `ProfessionalProfile`, `HealthUnit`, `ConsentRecord`, `AuditLog` | `CP01`, `CP02`, `CP03`, `CP09`, `CP10`, `CP11` | `CT-AUT-01` a `CT-AUT-05`, `CT-PERM-01` a `CT-PERM-05`, `CT-SEG-01` a `CT-SEG-07`, `CT-UX-01` a `CT-UX-04`, `CT-INT-02`, `CT-INT-03` |
+| `RNF-ARQ-01..04` | Monólito modular 3 camadas; SQLite WAL/FK; Alembic batch (`20261227_0007`) | 23 tabelas; `PRAGMA foreign_keys=1`, `WAL`, `integrity_check=ok` | `CT-INT-01..03` | `tests/test_migrations.py`, `tests/test_validation_e2e_cp10.py`, `docs/cp10_metrics_evidence.json` | **PASSOU** |
+| `RNF-SEG-01` (Argon2id) | `app/core/security.py` (`Type.ID`, `t=3, m=64MB, p=2`) | `users.password_hash` | `CT-AUT-01`, `CT-SEG-01` | `tests/test_security_core_cp02.py`, `tests/test_auth.py` | **PASSOU** |
+| `RNF-SEG-02` (Sessões) | Cookie `HttpOnly`, `SameSite=Lax`, `Secure` prod, timeout inactividade/absoluto, rotação | `user_sessions` (apenas `token_hash` SHA-256) | `CT-AUT-03`, `CT-SEG-02`, `CT-SEC-02..03` | `tests/test_security_cp02.py`, `tests/test_security_hardening_cp09.py` | **PASSOU** |
+| `RNF-SEG-03` (CSRF) | `app/core/permissions.py` (`hmac.compare_digest`) + header `X-CSRF-Token` | `user_sessions.csrf_token` | `CT-SEG-03`, `CT-SEC-06` | `tests/test_security_cp02.py`, `tests/test_sync_backend_cp08.py` | **PASSOU** |
+| `RNF-SEG-04` (XSS) | Auto-escaping Jinja2 + CSP restrita (`script-src 'self'`, `form-action 'self'`) + zero `innerHTML` JS offline | Validação Pydantic em todas as entradas | `CT-SEG-04`, `CT-SEC-07` | `tests/test_ux_cp03.py`, `tests/test_appointments_cp05.py`, `tests/test_pwa_and_offline_cp08.py` | **PASSOU** |
+| `RNF-SEG-05` (SQLi) | Queries parametrizadas SQLAlchemy 2 ORM/Core | Zero concatenação SQL | `CT-SEG-05`, `CT-SEC-08` | `tests/test_security_hardening_cp09.py` | **PASSOU** |
+| `RNF-SEG-06` (Headers/CORS) | `app/main.py` (`nosniff`, `DENY`, `Permissions-Policy`, HSTS HTTPS, CORS explícito, `openapi_url=None` prod) | Guardrails `Settings` em `app/core/config.py` | `CT-SEG-07`, `CT-SEC-10..11`, `CT-SEC-21` | `tests/test_security_hardening_cp09.py` | **PASSOU** |
+| `RNF-SEG-07` (RBAC/IDOR) | `require_roles`, `is_verified=True`, `enforce_patient_access`, vínculo assistencial, `EpidemiologyAccessGrant` | FKs de titularidade; Admin sem acesso clínico individual | `CT-PERM-01..05`, `CT-SEC-04..05`, `CT-SEC-13` | `tests/test_permissions.py`, `tests/test_security_hardening_cp09.py`, `tests/test_epidemiology_http_cp07.py` | **PASSOU** |
+| `RNF-SEG-08` (Dados Saúde/Epi) | `ConsentRecord` versionado; supressão primária (`k=5`) + complementar + CSV anti-Formula Injection | `epidemiology_occurrences` desidentificada | `CT-EPI-01..11` | `tests/test_admin_and_consents.py`, `tests/test_epidemiology_core_cp07.py`, `tests/test_epidemiology_http_cp07.py` | **PASSOU** |
+| `RNF-SEG-09` (Auditoria/Logs) | `AuditService` append-only + `SensitiveDataRedactionFilter` global | `audit_logs` sem rota de edição/eliminação | `CT-SEG-06`, `CT-SEC-18` | `tests/test_security_hardening_cp09.py`, `tests/test_validation_e2e_cp10.py` | **PASSOU** |
+| `RNF-SEG-10` (Backups) | `scripts/backup_db.py` (Online Backup API) + `scripts/restore_db.py` (validação SHA-256) | `PRAGMA integrity_check=ok`, `0` violações FK | `CT-INT-03`, `CT-SEC-19` | `tests/test_security_hardening_cp09.py`, `tests/test_validation_e2e_cp10.py`, `docs/cp10_metrics_evidence.json` | **PASSOU** |
+| `RNF-SEG-11` (QR Seguro) | Token 256-bit opaco; apenas SHA-256 na BD; TTL 24 h; revogação; `QR_VERIFY`; `no-referrer` | `qr_access_tokens.token_hash` | `CT-QR-01..04` (**PASSOU**); `CT-QR-05` (**NÃO TESTADO** — rate-limit dedicado em `/professional/qr/verify` registado em `DEF-CP10-04`) | `tests/test_services_cp06.py`, `tests/test_vaccination_cp06.py` | **PASSOU** *(com reserva menor `DEF-CP10-04`)* |
+| `RNF-OFF-01..05` & `RF-OFF-01..07` | PWA (`/manifest.webmanifest`, `/sw.js`), IndexedDB `mwenyu_offline_v1` + Web Crypto `AES-GCM`, `POST /api/v1/sync/push` (`ALREADY_SYNCED`, `409`), limpeza no logout | `sync_operation_receipts` (`UNIQUE(user_id, idempotency_key)` + `payload_hash`) | `CT-SYNC-01..07`, `SIM-NET-01..06` | `tests/test_sync_backend_cp08.py`, `tests/test_pwa_and_offline_cp08.py`, `tests/test_validation_e2e_cp10.py` | **PASSOU** *(com nota `DEF-CP10-05` sobre simulação visual manual em DevTools)* |
+| `RNF-UX-01..06` | Layout responsivo mobile-first (360/768/1366 px), Bootstrap/HTMX/Chart.js locais, WCAG 2.2 AA, PT-PT | Zero CDNs; `VENDOR_MANIFEST.md` com SHA-256 | `CT-UX-01..04` | `tests/test_ux_cp03.py`, `tests/test_validation_e2e_cp10.py` | **PASSOU** *(com nota `DEF-CP10-05` sobre auditoria manual em navegador)* |
 
 ---
 
-## 2. Rastreabilidade Detalhada por Requisito Crítico de Segurança e Integridade
+## 3. Verificação Bidireccional de Cobertura (CP10)
 
-| Requisito | Mecanismo Arquitectónico (`docs/04`) | Controlo de Dados (`docs/05`) | Verificação (`docs/09`) |
-|---|---|---|---|
-| `RNF-SEG-01` (Argon2) | `app/core/security.py` | `User.password_hash` | `CT-AUT-01`, `CT-SEG-01` |
-| `RNF-SEG-02` (Sessões) | Cookie `HttpOnly`, `SameSite=Lax`, expiração | Gestão de sessão / rotação | `CT-AUT-03`, `CT-SEG-02` |
-| `RNF-SEG-03` (CSRF) | Middleware/dependência CSRF + header HTMX | Token por sessão | `CT-SEG-03` |
-| `RNF-SEG-04` (XSS) | Auto-escaping Jinja2 + CSP | Validação Pydantic | `CT-SEG-04` |
-| `RNF-SEG-05` (SQLi) | Queries parametrizadas SQLAlchemy 2 | ORM/Core tipado | `CT-SEG-05` |
-| `RNF-SEG-07` (RBAC/IDOR) | `app/core/permissions.py` + checks nos Services | FK de titularidade | `CT-PERM-01` a `CT-PERM-05` |
-| `RNF-SEG-09` (Auditoria) | `AuditService` append-only | `AuditLog` sem rota de delete | `CT-SEG-06`, `CT-INT-03` |
-| `RNF-SEG-11` (QR Seguro) | Token 256-bit opaco; zero dados clínicos no QR | `QRAccessToken.token_hash` (SHA-256) | `CT-QR-01` a `CT-QR-05` |
-| `RNF-OFF-04` (Cache Clínica) | SW exclui endpoints clínicos + `Cache-Control: no-store` | Limpeza IndexedDB no logout | `CT-SYNC-06`, `CT-SEG-07` |
-| `RF-OFF-04` (Deduplicação) | `POST /api/v1/sync/push` idempotente | `UNIQUE(client_operation_id)` | `CT-SYNC-03`, `SIM-NET-05` |
-
----
-
-## 3. Verificação de Completude da Matriz
-* Todos os **6 objectivos específicos** (`OBJ-01` a `OBJ-06`) estão mapeados em requisitos mensuráveis.
-* Todos os **4 módulos funcionais** e o **núcleo transversal** têm checkpoints, entidades e casos de teste atribuídos.
-* Nenhum requisito crítico de segurança, privacidade ou conectividade limitada ficou sem critério de verificação objectivo.
+* **Objectivos → Requisitos → Código → Testes:** todos os **6 objectivos (`OBJ-01` a `OBJ-06`)** e todos os módulos dos **CP01 a CP09** possuem implementação, testes automatizados reproduzíveis (`116 passed` em `23` ficheiros de teste) e evidência documental.
+* **Testes → Requisitos:** nenhum teste órfão, ignorado (`0 skipped`) ou artificialmente desactivado na suite.
+* **Funcionalidades fora de âmbito:** nenhuma funcionalidade do `CP11` foi antecipada; itens clínicos e jurídicos externos (`PV-01`, `PV-02`, `PV-03`, `PV-06`) permanecem explicitamente marcados como `PENDENTE DE VALIDAÇÃO`.

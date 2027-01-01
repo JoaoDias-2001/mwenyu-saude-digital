@@ -1,0 +1,79 @@
+{
+  "generated_at_utc": "2026-12-30T13:35:53.714162+00:00",
+  "database_and_recovery": {
+    "alembic_head": "20261227_0007",
+    "table_count": 23,
+    "journal_mode": "wal",
+    "foreign_keys_pragma": 1,
+    "integrity_check": "ok",
+    "foreign_key_violations": 0,
+    "backup_file": "mwenyu_backup_20261230T133552Z.db",
+    "backup_size_bytes": 397312,
+    "backup_sha256": "d4ea41d7db465b92beb266f7bd2b02f8c1ce01c1ccf12cbf2927a3d6cc68676b",
+    "restore_sha256_verified": true,
+    "restore_integrity_check": "ok"
+  },
+  "performance_and_stability": {
+    "endpoints": [
+      {
+        "endpoint": "GET /",
+        "samples": 15,
+        "p50_ms": 7.8,
+        "p95_ms": 8.67,
+        "max_ms": 117.71,
+        "payload_kb": 7.01
+      },
+      {
+        "endpoint": "GET /offline",
+        "samples": 15,
+        "p50_ms": 7.57,
+        "p95_ms": 8.25,
+        "max_ms": 24.99,
+        "payload_kb": 6.33
+      },
+      {
+        "endpoint": "GET /auth/login",
+        "samples": 15,
+        "p50_ms": 8.13,
+        "p95_ms": 13.78,
+        "max_ms": 28.27,
+        "payload_kb": 4.43
+      },
+      {
+        "endpoint": "GET /manifest.webmanifest",
+        "samples": 15,
+        "p50_ms": 6.82,
+        "p95_ms": 9.85,
+        "max_ms": 10.11,
+        "payload_kb": 0.85
+      },
+      {
+        "endpoint": "GET /sw.js",
+        "samples": 15,
+        "p50_ms": 5.88,
+        "p95_ms": 6.35,
+        "max_ms": 7.01,
+        "payload_kb": 5.98
+      },
+      {
+        "endpoint": "GET /api/v1/health",
+        "samples": 15,
+        "p50_ms": 7.77,
+        "p95_ms": 9.3,
+        "max_ms": 18.98,
+        "payload_kb": 0.19
+      }
+    ],
+    "concurrency_test": {
+      "total_requests": 20,
+      "workers": 4,
+      "http_200_count": 20,
+      "error_count": 0,
+      "total_elapsed_ms": 162.57
+    },
+    "memory_tracemalloc_mb": {
+      "current_mb": 1.62,
+      "peak_mb": 2.1
+    }
+  }
+}
